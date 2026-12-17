@@ -1,0 +1,16 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Vercel & Env
+.vercel
+.env
+.env.*
+*.log
+
+# Dependencies (not used; pure static HTML/CSS/JS)
+node_modules/

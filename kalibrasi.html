@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalibrasi &amp; Banding — SiPeTa-X | PT X (Persero)</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div id="siteHeader"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="title-with-ico">
+        <span class="ico-badge ib-amber">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+        </span>
+        <h1 class="page-title">Kalibrasi &amp; Banding</h1>
+      </div>
+      <button class="btn btn-sm no-print" onclick="SIPETAX.exportBandingsCSV()">Ekspor CSV</button>
+    </section>
+
+    <div id="pageRoot"></div>
+  </main>
+
+  <div id="siteFooter"></div>
+</div>
+
+<!-- Modal Berita Acara -->
+<div id="resolveModal" class="modal-bg hidden" onclick="if(event.target===this) closeResolve()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h2 id="rmTitle" class="sec-title" style="font-size:16px;">Berita Acara</h2>
+      <button class="btn btn-sm" onclick="closeResolve()">Batal</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="field">
+        <label for="rmOutcome">Keputusan</label>
+        <select id="rmOutcome">
+          <option value="Disetujui Revisi">Disetujui Revisi</option>
+          <option value="Tetap Sesuai Semula">Tetap Sesuai Semula</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="rmApprover">Pengesah</label>
+        <input id="rmApprover" value="Kepala Unit SDM & Manajer Unit">
+      </div>
+      <div class="field">
+        <label for="rmMinutes">Ringkasan Berita Acara</label>
+        <textarea id="rmMinutes" rows="4" placeholder="Catat hasil penyamaan pendapat..."></textarea>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+      <button class="btn btn-sm" onclick="closeResolve()">Batal</button>
+      <button class="btn btn-sm btn-success" onclick="confirmResolve()">Sahkan &amp; Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var E = SIPETAX.E;
+  var resolvingId = null;
+
+  var icoCal = "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><rect x='3' y='4' width='18' height='18' rx='2'/><line x1='16' y1='2' x2='16' y2='6'/><line x1='8' y1='2' x2='8' y2='6'/><line x1='3' y1='10' x2='21' y2='10'/></svg>";
+  var icoClk = "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='12' cy='12' r='10'/><polyline points='12 6 12 12 16 14'/></svg>";
+  var icoUsr = "<svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
+
+  window.submitTicket = function () {
+    if (SIPETAX.isAUD()) { SIPETAX.showToast("Mode Auditor hanya baca"); return; }
+    var code = document.getElementById("bCode").value;
+    var type = document.getElementById("bType").value;
+    var date = document.getElementById("bDate").value;
+    var reason = (document.getElementById("bReason").value || "").trim();
+    if (!reason) { SIPETAX.showToast("Isi alasan & bukti terlebih dahulu"); return; }
+    var t = SIPETAX.addBanding(code, type, date, reason);
+    document.getElementById("bReason").value = "";
+    SIPETAX.showToast("Tiket " + t.id + " tercatat");
+  };
+
+  window.openResolve = function (id) {
+    if (!SIPETAX.canResolveBanding()) return;
+    resolvingId = id;
+    document.getElementById("rmTitle").textContent = "Berita Acara — " + id;
+    document.getElementById("rmMinutes").value = "";
+    document.getElementById("resolveModal").classList.remove("hidden");
+  };
+  window.closeResolve = function () { resolvingId = null; document.getElementById("resolveModal").classList.add("hidden"); };
+  window.confirmResolve = function () {
+    if (!resolvingId) return;
+    var outcome = document.getElementById("rmOutcome").value;
+    var approver = (document.getElementById("rmApprover").value || "").trim() || "Kepala Unit SDM";
+    var minutes = (document.getElementById("rmMinutes").value || "").trim();
+    if (!minutes) { SIPETAX.showToast("Isi ringkasan berita acara"); return; }
+    SIPETAX.resolveBanding(resolvingId, outcome, minutes, approver);
+    SIPETAX.showToast("Tiket " + resolvingId + " selesai");
+    closeResolve();
+  };
+
+  function render() {
+    var pool = SIPETAX.visibleCandidates();
+    var tickets = SIPETAX.visibleBandings();
+    var openCnt = tickets.filter(function (b) { return b.status !== "Selesai Disepakati"; }).length;
+    var doneCnt = tickets.length - openCnt;
+    var defaultMeet = E.addWorkdays(E.todayISO(), 3);
+    var canSubmit = !SIPETAX.isAUD() && pool.length > 0;
+
+    var listHtml = tickets.length
+      ? tickets.map(function (b) {
+          var done = b.status === "Selesai Disepakati";
+          var num = String(b.code || "").replace(/\D/g, "").replace(/^0+/, "") || "?";
+          return "<div class='ticket-card" + (done ? " is-done" : "") + "'>" +
+            "<div style='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;'>" +
+              "<div style='display:flex;align-items:center;gap:9px;'>" +
+                "<span class='av' style='width:28px;height:28px;font-size:10.5px;background:" + (done ? "#16A34A" : "#D97706") + ";'>K" + E.esc(num) + "</span>" +
+                "<div>" +
+                  "<strong class='mono' style='font-size:13px;'>" + E.esc(b.id) + "</strong> &middot; <strong class='mono' style='font-size:13px;'>" + E.esc(b.code) + "</strong>" +
+                  "<div style='font-size:11px;color:var(--muted);'>" + E.esc(b.type) + "</div>" +
+                "</div>" +
+              "</div>" +
+              "<span class='st-pill " + (done ? "st-ok" : "st-warn") + "'><i></i>" + E.esc(b.status) + "</span>" +
+            "</div>" +
+            "<div style='font-size:12.5px;color:var(--ink);line-height:1.5;'>" + E.esc(b.reason) + "</div>" +
+            "<div class='ticket-meta'>" +
+              "<span>" + icoClk + " SLA <strong style='color:" + (done ? "var(--green)" : "var(--amber)") + ";'>" + E.esc(b.slaDate || "—") + "</strong></span>" +
+              "<span>" + icoCal + " Rapat <strong>" + E.esc(b.date || "—") + "</strong></span>" +
+              "<span>" + icoUsr + " " + E.esc(b.pic || "—") + "</span>" +
+            "</div>" +
+            (done
+              ? "<div class='callout callout-green' style='font-size:12px;padding:10px 12px;'>" +
+                  "<strong>" + E.esc(b.outcome) + "</strong> <span style='opacity:0.8;'>&middot; " + E.esc(b.resolvedDate || "—") + "</span>" +
+                  "<div style='margin-top:3px;'>" + E.esc(b.minutes) + "</div>" +
+                  "<div style='font-size:11px;margin-top:4px;opacity:0.85;'>Pengesah: <strong>" + E.esc(b.approver) + "</strong></div>" +
+                "</div>"
+              : (SIPETAX.canResolveBanding()
+                ? "<div style='display:flex;justify-content:flex-end;gap:8px;padding-top:8px;border-top:1px solid var(--border);'>" +
+                    "<a class='btn btn-sm' href='penilaian.html?code=" + encodeURIComponent(b.code) + "'>Tinjau Nilai</a>" +
+                    "<button class='btn btn-sm btn-primary' onclick=\"openResolve('" + E.esc(b.id) + "')\">Catat Berita Acara</button>" +
+                  "</div>"
+                : "")) +
+          "</div>";
+        }).join("")
+      : "<div class='soft-box' style='text-align:center;padding:36px;color:var(--muted);'>Belum ada tiket.</div>";
+
+    document.getElementById("pageRoot").innerHTML =
+      "<div class='stat-strip tabular'>" +
+        "<div class='stat-mini'><span class='ico-badge ib-amber'>" + icoClk + "</span><div><div class='sm-val' style='color:var(--amber);'>" + openCnt + "</div><div class='sm-lbl'>Menunggu Rapat</div></div></div>" +
+        "<div class='stat-mini'><span class='ico-badge ib-green'><svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='m9 12 2 2 4-4'/><circle cx='12' cy='12' r='10'/></svg></span><div><div class='sm-val' style='color:var(--green);'>" + doneCnt + "</div><div class='sm-lbl'>Selesai Disepakati</div></div></div>" +
+        "<div class='stat-mini'><span class='ico-badge ib-teal'>" + icoCal + "</span><div><div class='sm-val' style='color:var(--teal);'>5 HK</div><div class='sm-lbl'>Batas SLA</div></div></div>" +
+      "</div>" +
+
+      "<div class='two-col'>" +
+        "<section class='card card-pad' style='display:flex;flex-direction:column;gap:12px;'>" +
+          "<div class='card-head'><h2 class='sec-title'>Antrean</h2><span class='tag tag-muted'>" + tickets.length + "</span></div>" +
+          listHtml +
+        "</section>" +
+
+        "<aside class='card card-pad sticky-col' style='display:flex;flex-direction:column;gap:12px;'>" +
+          "<div class='card-head' style='margin-bottom:4px;'><h2 class='sec-title'>Pengajuan Baru</h2></div>" +
+          "<div class='field'><label for='bCode'>Kandidat</label>" +
+            "<select id='bCode'" + (canSubmit ? "" : " disabled") + ">" +
+              pool.map(function (c) { return "<option value='" + E.esc(c.code) + "'>" + E.esc(c.code) + " — " + E.esc(c.originRole) + "</option>"; }).join("") +
+            "</select>" +
+          "</div>" +
+          "<div class='field'><label for='bType'>Jenis</label>" +
+            "<select id='bType'" + (canSubmit ? "" : " disabled") + ">" +
+              "<option value='Keberatan Pemetaan / Gerbang'>Keberatan Pemetaan / Gerbang</option>" +
+              "<option value='Kalibrasi Antarpenilai'>Kalibrasi Antarpenilai</option>" +
+              "<option value='Koreksi KPI / Tes Internal'>Koreksi KPI / Tes Internal</option>" +
+            "</select>" +
+          "</div>" +
+          "<div class='field'><label for='bDate'>Tanggal Rapat</label><input type='date' id='bDate' value='" + defaultMeet + "'" + (canSubmit ? "" : " disabled") + "></div>" +
+          "<div class='field'><label for='bReason'>Alasan &amp; Bukti</label><textarea id='bReason' rows='3' placeholder='Poin koreksi &amp; bukti kerja...'" + (canSubmit ? "" : " disabled") + "></textarea></div>" +
+          "<button class='btn btn-primary' onclick='submitTicket()'" + (canSubmit ? "" : " disabled") + ">Kirim</button>" +
+        "</aside>" +
+      "</div>";
+  }
+
+  SIPETAX.mountShell("kalibrasi");
+  SIPETAX.subscribe(render);
+  render();
+})();
+</script>
+</body>
+</html>

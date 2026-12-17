@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mentoring AI (Non-Keputusan) — SiPeTa-X | PT X (Persero)</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div id="siteHeader"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="title-with-ico">
+        <span class="ico-badge ib-indigo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
+        </span>
+        <h1 class="page-title">Mentoring AI</h1>
+        <span class="tag tag-amber">Non-keputusan</span>
+      </div>
+      <div id="candPickerWrap" class="no-print"></div>
+    </section>
+
+    <div id="pageRoot"></div>
+  </main>
+
+  <div id="siteFooter"></div>
+</div>
+
+<!-- Modal untuk membaca arsip draf tersimpan -->
+<div id="draftModal" class="modal-bg hidden" onclick="if(event.target===this) closeDraftModal()">
+  <div class="modal-card" style="max-width:740px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 id="dmTitle" style="font-size:17px;font-weight:800;">Arsip Draf</h2>
+      <button class="btn btn-sm" onclick="closeDraftModal()">Tutup</button>
+    </div>
+    <div id="dmMeta" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></div>
+    <pre id="dmBody" class="soft-box" style="white-space:pre-wrap;font-family:inherit;line-height:1.6;max-height:60vh;overflow-y:auto;"></pre>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button class="btn btn-sm" onclick="copyArchivedDraft()">Salin Teks</button>
+      <button class="btn btn-sm btn-primary" onclick="closeDraftModal()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var E = SIPETAX.E;
+  var selectedCode = SIPETAX.getQueryParam("code") || "KND-001";
+  var draftText = "";
+  var previewOpen = false;
+  var checks = [false, false, false, false, false];
+  var modalDraftText = "";
+
+  window.pickCandidate = function (code) {
+    selectedCode = code;
+    previewOpen = false;
+    draftText = "";
+    checks = [false, false, false, false, false];
+    render();
+  };
+
+  window.copyPrompt = function () {
+    var el = document.getElementById("aiPromptBox");
+    if (!el) return;
+    var text = el.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        SIPETAX.showToast("Prompt anonim disalin — siap ditempel ke ChatGPT/Gemini korporat");
+      }).catch(function () { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  };
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); SIPETAX.showToast("Prompt anonim disalin"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  window.generatePreview = function () {
+    var cand = SIPETAX.visibleCandidates().find(function (c) { return c.code === selectedCode; });
+    if (!cand) return;
+    var ev = E.evaluateCandidate(cand);
+    draftText = E.buildDetailedSimAI(ev);
+    previewOpen = true;
+    checks = [false, false, false, false, false];
+    render();
+    SIPETAX.showToast("Pratinjau draf 4 bagian dibuat — silakan tinjau & sunting");
+  };
+
+  window.openBlankEditor = function () {
+    draftText = "[TEMPEL HASIL DARI CHATGPT / GEMINI KORPORAT DI SINI, LALU PERIKSA & SUNTING]\n";
+    previewOpen = true;
+    checks = [false, false, false, false, false];
+    render();
+    var ed = document.getElementById("aiEditor");
+    if (ed) ed.focus();
+  };
+
+  window.onEditDraft = function (val) { draftText = val; };
+
+  window.toggleCheck = function (idx) {
+    checks[idx] = !checks[idx];
+    updateCheckUI();
+  };
+
+  function updateCheckUI() {
+    var cnt = checks.filter(Boolean).length;
+    var ok = cnt === E.AI_CHECKS.length;
+    var badge = document.getElementById("chkBadge");
+    if (badge) {
+      badge.className = "st-pill " + (ok ? "st-ok" : "st-warn");
+      badge.innerHTML = "<i></i>" + cnt + "/5";
+    }
+    var btn = document.getElementById("btnSaveDraft");
+    if (btn) {
+      btn.disabled = !ok || !SIPETAX.canUseAI();
+      btn.textContent = ok ? "Simpan Draf" : "Verifikasi " + cnt + "/5";
+    }
+    var bar = document.getElementById("chkProgBar");
+    if (bar) {
+      bar.style.width = (cnt * 20) + "%";
+      bar.style.background = ok ? "#16A34A" : "#D97706";
+    }
+    E.AI_CHECKS.forEach(function (_, i) {
+      var row = document.getElementById("chkRow_" + i);
+      if (row) row.classList.toggle("checked", checks[i]);
+    });
+  }
+
+  window.saveDraft = function () {
+    if (!checks.every(Boolean) || !SIPETAX.canUseAI()) return;
+    var finalTxt = (draftText || "").trim();
+    if (!finalTxt) { SIPETAX.showToast("Isi draf tidak boleh kosong"); return; }
+    var d = SIPETAX.saveAIDraft(selectedCode, finalTxt);
+    checks = [false, false, false, false, false];
+    SIPETAX.showToast("Draf " + d.id + " (" + d.code + ") berhasil diverifikasi & diarsipkan");
+    render();
+  };
+
+  window.viewDraft = function (id) {
+    var d = SIPETAX.visibleDrafts().find(function (x) { return x.id === id; });
+    if (!d) return;
+    modalDraftText = d.text;
+    document.getElementById("dmTitle").textContent = d.id + " — " + d.code + " (" + d.jobTitle + ")";
+    document.getElementById("dmMeta").textContent = "Status: " + d.status + " (" + d.checks + ") · Diverifikasi oleh: " + d.by + " · Waktu: " + d.time;
+    document.getElementById("dmBody").textContent = d.text;
+    document.getElementById("draftModal").classList.remove("hidden");
+  };
+
+  window.closeDraftModal = function () { document.getElementById("draftModal").classList.add("hidden"); };
+  window.copyArchivedDraft = function () {
+    if (navigator.clipboard && modalDraftText) {
+      navigator.clipboard.writeText(modalDraftText).then(function () { SIPETAX.showToast("Teks draf disalin"); });
+    }
+  };
+
+  function render() {
+    var root = document.getElementById("pageRoot");
+    var picker = document.getElementById("candPickerWrap");
+
+    if (SIPETAX.isEMP()) {
+      picker.innerHTML = "";
+      root.innerHTML =
+        "<div class='card card-pad' style='text-align:center;max-width:680px;margin:16px auto;'>" +
+          "<h2 style='font-size:18px;font-weight:800;'>Asisten Prompt AI Khusus Tim HR &amp; Manajer</h2>" +
+          "<p style='color:var(--muted);margin-top:8px;font-size:13px;'>Draf mentoring AI hanya boleh dibagikan ke karyawan setelah diverifikasi 5/5 oleh HR/Manajer (Bab III Subbab 3.5c). Anda dapat meninjau rubrik atau mengajukan koreksi melalui halaman Kalibrasi &amp; Banding.</p>" +
+          "<div style='margin-top:16px;display:flex;justify-content:center;gap:10px;'>" +
+            "<a class='btn' href='rubrik.html'>Lihat Rubrik</a>" +
+            "<a class='btn btn-primary' href='kalibrasi.html'>Buka Jalur Banding</a>" +
+          "</div>" +
+        "</div>";
+      return;
+    }
+
+    var pool = SIPETAX.visibleCandidates().map(function (c) { return E.evaluateCandidate(c); });
+    var ev = pool.find(function (e) { return e.c.code === selectedCode; }) || pool[0];
+    if (!ev) { root.innerHTML = "<div class='card card-pad'>Tidak ada kandidat.</div>"; return; }
+    selectedCode = ev.c.code;
+
+    picker.innerHTML =
+      "<select class='select-soft' aria-label='Pilih kandidat' onchange='pickCandidate(this.value)'>" +
+        pool.map(function (e) {
+          return "<option value='" + E.esc(e.c.code) + "'" + (e.c.code === ev.c.code ? " selected" : "") + ">" +
+            E.esc(e.c.code) + " — " + E.esc(e.statusLabel) + " (" + E.esc(e.job.short) + ")</option>";
+        }).join("") +
+      "</select>";
+
+    var canEdit = SIPETAX.canUseAI();
+    var cnt = checks.filter(Boolean).length;
+    var ok = cnt === E.AI_CHECKS.length;
+    var drafts = SIPETAX.visibleDrafts();
+
+    var archiveHtml = drafts.length
+      ? "<div class='tbl-wrap'><table class='tbl'>" +
+          "<thead><tr><th>ID Draf</th><th>Kode</th><th>Jabatan Target</th><th>Ceklis</th><th>Diverifikasi Oleh</th><th>Waktu</th><th></th></tr></thead>" +
+          "<tbody>" +
+            drafts.map(function (d) {
+              return "<tr>" +
+                "<td class='mono' style='font-weight:800;'>" + E.esc(d.id) + "</td>" +
+                "<td class='mono' style='font-weight:700;'>" + E.esc(d.code) + "</td>" +
+                "<td>" + E.esc(d.jobTitle) + "</td>" +
+                "<td><span class='tag tag-green'>" + E.esc(d.checks || "5/5") + "</span></td>" +
+                "<td>" + E.esc(d.by) + "</td>" +
+                "<td class='tabular' style='color:var(--muted);'>" + E.esc(d.time) + "</td>" +
+                "<td><button class='btn btn-sm' onclick=\"viewDraft('" + E.esc(d.id) + "')\">Baca Draf</button></td>" +
+              "</tr>";
+            }).join("") +
+          "</tbody>" +
+        "</table></div>"
+      : "<div style='font-size:12.5px;color:var(--muted);'>Belum ada draf terverifikasi yang diarsipkan.</div>";
+
+    root.innerHTML =
+      "<div class='two-eq' style='margin-bottom:16px;'>" +
+        "<section class='card card-pad' style='display:flex;flex-direction:column;gap:12px;'>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
+            "<div class='title-with-ico'><span class='step-num'>1</span><strong class='sec-title'>Prompt Anonim</strong></div>" +
+            "<button class='btn btn-sm' onclick='copyPrompt()'>Salin</button>" +
+          "</div>" +
+          "<pre id='aiPromptBox' class='code-pre'>" + E.esc(E.buildDetailedPrompt(ev)) + "</pre>" +
+          "<div style='display:flex;gap:8px;flex-wrap:wrap;'>" +
+            "<button class='btn btn-primary' onclick='generatePreview()'" + (canEdit ? "" : " disabled") + ">Buat Pratinjau</button>" +
+            "<button class='btn' onclick='openBlankEditor()'" + (canEdit ? "" : " disabled") + ">Tempel Eksternal</button>" +
+          "</div>" +
+        "</section>" +
+
+        "<section class='card card-pad' style='display:flex;flex-direction:column;gap:12px;'>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
+            "<div class='title-with-ico'><span class='step-num' style='background:" + (ok ? "var(--green)" : "var(--indigo)") + ";'>2</span><strong class='sec-title'>Draf &amp; Verifikasi</strong></div>" +
+            "<span id='chkBadge' class='st-pill " + (ok ? "st-ok" : "st-warn") + "'><i></i>" + cnt + "/5</span>" +
+          "</div>" +
+          "<div class='mini-bar'><div id='chkProgBar' class='mini-bar-fill' style='width:" + (cnt * 20) + "%;background:" + (ok ? "#16A34A" : "#D97706") + ";'></div></div>" +
+          (previewOpen
+            ? "<textarea id='aiEditor' class='ai-editor' aria-label='Editor draf mentoring'" + (canEdit ? "" : " readonly") + " oninput='onEditDraft(this.value)'>" + E.esc(draftText) + "</textarea>" +
+              "<div style='display:flex;flex-direction:column;gap:5px;'>" +
+                E.AI_CHECKS.map(function (t, i) {
+                  return "<label id='chkRow_" + i + "' class='chk-row" + (checks[i] ? " checked" : "") + "'>" +
+                    "<input type='checkbox'" + (checks[i] ? " checked" : "") + (canEdit ? "" : " disabled") + " onchange='toggleCheck(" + i + ")'>" +
+                    "<span>" + E.esc(t) + "</span>" +
+                  "</label>";
+                }).join("") +
+              "</div>" +
+              "<button id='btnSaveDraft' class='btn btn-success'" + (ok && canEdit ? "" : " disabled") + " onclick='saveDraft()'>" +
+                (ok ? "Simpan Draf" : "Verifikasi " + cnt + "/5") +
+              "</button>"
+            : "<div class='soft-box' style='padding:48px 20px;text-align:center;color:var(--muted);'>Klik <strong>Buat Pratinjau</strong> untuk menghasilkan draf.</div>") +
+        "</section>" +
+      "</div>" +
+
+      "<section class='card card-pad'>" +
+        "<div style='display:flex;align-items:center;gap:8px;margin-bottom:12px;'>" +
+          "<h2 class='sec-title'>Arsip Draf</h2>" +
+          "<span class='tag tag-muted'>" + drafts.length + "</span>" +
+        "</div>" +
+        archiveHtml +
+      "</section>";
+  }
+
+  SIPETAX.mountShell("ai");
+  SIPETAX.subscribe(render);
+  render();
+})();
+</script>
+</body>
+</html>

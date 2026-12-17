@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Penilaian Multi-Penilai — SiPeTa-X | PT X (Persero)</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div id="siteHeader"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="title-with-ico">
+        <span class="ico-badge ib-blue">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+        <h1 class="page-title">Penilaian</h1>
+      </div>
+    </section>
+
+    <div id="pageRoot"></div>
+  </main>
+
+  <div id="siteFooter"></div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var E = SIPETAX.E;
+  var draft = null;
+  var isNewMode = false;
+
+  function initDraft() {
+    var pool = SIPETAX.visibleCandidates();
+    if (!pool.length) { draft = null; return; }
+    var qNew = SIPETAX.getQueryParam("new");
+    var qCode = SIPETAX.getQueryParam("code");
+    if (qNew === "1" && SIPETAX.canEditScores()) {
+      startNewCandidate(true);
+      return;
+    }
+    var found = pool.find(function (c) { return c.code === qCode; }) || pool[0];
+    draft = JSON.parse(JSON.stringify(found));
+    isNewMode = false;
+  }
+
+  function startNewCandidate(silent) {
+    var code = SIPETAX.nextCandidateCode();
+    var defaultJob = SIPETAX.getRole() === "MGR_SALES" ? "SALES" : "NET";
+    var defaultTrack = defaultJob === "SALES" ? "Sales" : "Teknis";
+    draft = {
+      code: code, originRole: defaultJob === "SALES" ? "Billing Officer" : "Network Specialist",
+      originTrack: defaultTrack, targetJob: defaultJob,
+      kpi1: 3.30, kpi2: 3.40, kpiVerified: SIPETAX.isHR() ? "Ya" : "Belum", internalTest: "Belum Tes",
+      scores: [{mgr:3,up:3,peer:3},{mgr:3,up:3,peer:3},{mgr:3,up:3,peer:3},{mgr:3,up:3,peer:3}],
+      notes: "Catatan bukti kerja anonim (tanpa nama pribadi/NIK/gaji)."
+    };
+    isNewMode = true;
+    if (!silent) render();
+  }
+
+  window.loadCandidate = function (code) {
+    var found = SIPETAX.visibleCandidates().find(function (c) { return c.code === code; });
+    if (found) { draft = JSON.parse(JSON.stringify(found)); isNewMode = false; render(); }
+  };
+
+  window.newCandidate = function () { startNewCandidate(false); };
+
+  window.loadScenario = function (sc) {
+    var defs = E.getDefaultCandidates();
+    if (sc === "S1") draft = JSON.parse(JSON.stringify(defs[0]));
+    else if (sc === "S2A") { draft = JSON.parse(JSON.stringify(defs[3])); draft.kpi2 = ""; }
+    else if (sc === "S2B") draft = JSON.parse(JSON.stringify(defs[3]));
+    else if (sc === "S3") draft = JSON.parse(JSON.stringify(defs[4]));
+    isNewMode = false;
+    render();
+    SIPETAX.showToast("Skenario uji " + sc + " dimuat ke form (belum disimpan)");
+  };
+
+  window.onField = function (field, val) {
+    if (!draft) return;
+    if (field === "kpi1" || field === "kpi2") draft[field] = E.parseDec(val);
+    else draft[field] = val;
+    if (field === "targetJob" || field === "originTrack" || field === "kpiVerified" || field === "internalTest") render();
+    else updateLivePanel();
+  };
+
+  window.setIntScore = function (i, who, val) {
+    if (!draft || !SIPETAX.canEditRaterCol(who)) return;
+    draft.scores[i][who] = val;
+    render();
+  };
+
+  window.saveForm = function () {
+    if (!draft) return;
+    if (!draft.code || !draft.code.trim()) { SIPETAX.showToast("Kode kandidat wajib diisi"); return; }
+    var res = SIPETAX.saveCandidate(draft);
+    isNewMode = false;
+    draft = JSON.parse(JSON.stringify(SIPETAX.getStore().candidates.find(function (c) { return c.code === draft.code.trim().toUpperCase(); }) || draft));
+    render();
+    var msg = draft.code + " tersimpan — " + res.ev.statusLabel;
+    if (res.autoTicket) msg += " (Tiket " + res.autoTicket.id + " dibuat otomatis)";
+    SIPETAX.showToast(msg);
+  };
+
+  window.archiveCurrent = function () {
+    if (!draft || isNewMode || !SIPETAX.isHR()) return;
+    if (!confirm("Arsipkan " + draft.code + "? Keluar dari 9-Box aktif tetapi tetap tersimpan di Audit & KPI.")) return;
+    var code = draft.code;
+    SIPETAX.setArchived(code, true);
+    draft = null;
+    initDraft();
+    render();
+    SIPETAX.showToast(code + " diarsipkan");
+  };
+
+  window.deleteCurrent = function () {
+    if (!draft || isNewMode || !SIPETAX.isHR()) return;
+    if (!confirm("Hapus " + draft.code + " dari daftar aktif? Aksi ini akan tercatat di Log Audit.")) return;
+    var code = draft.code;
+    SIPETAX.deleteCandidate(code);
+    draft = null;
+    initDraft();
+    render();
+    SIPETAX.showToast(code + " dihapus (tercatat di Log Audit)");
+  };
+
+  window.resetSeed = function () {
+    if (!confirm("Kembalikan 6 kandidat simulasi ke nilai awal?")) return;
+    SIPETAX.resetAllData(true);
+    initDraft();
+    render();
+  };
+
+  function scoreButtons(i, who, currentVal, comp) {
+    var allowed = SIPETAX.canEditRaterCol(who);
+    var invalid = E.isEmpty(currentVal) || !E.isValidKPI(currentVal);
+    var html = "<div class='score-group" + (invalid ? " is-err" : "") + "'>";
+    for (var n = 1; n <= 4; n++) {
+      var active = Number(currentVal) === n;
+      var desc = (comp && comp.bars && comp.bars[n]) ? comp.bars[n] : E.SCALE_DESC[n - 1].desc;
+      var tip = n + " — " + E.SCALE_DESC[n - 1].title + (comp ? " (" + comp.code + ")" : "") + ": " + desc;
+      html += "<button type='button' class='score-btn" + (active ? " active v" + n : "") + "' title='" + E.esc(tip) + "'" +
+        (allowed ? "" : " disabled") + " onclick=\"setIntScore(" + i + ",'" + who + "'," + n + ")\">" + n + "</button>";
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function livePanelHTML(ev) {
+    var calloutCls = ev.tone === "ok" ? "callout-green" : (ev.tone === "err" ? "callout-red" : (ev.tone === "info" ? "callout-blue" : (ev.tone === "warn" ? "callout-warn" : "")));
+    var compStatus = ev.invalidCount > 0
+      ? "<strong style='color:var(--red);'>" + ev.invalidCount + " isian bermasalah</strong>"
+      : "<strong style='color:var(--green);'>Lengkap &amp; Valid</strong>";
+    var spreadStatus = ev.calAlerts.length
+      ? "<strong style='color:var(--red);'>Anomali " + ev.calAlerts[0].code + " (beda " + E.fmtInt(ev.calAlerts[0].spread) + ")</strong>"
+      : "<strong style='color:var(--green);'>Wajar (&le; 1 tingkat)</strong>";
+    var gateStatus = ev.isCross
+      ? (ev.crossBlocked ? "<strong style='color:var(--amber);'>Tertahan (" + E.fmtID(ev.gate.agg) + " &lt; 3,00)</strong>" : "<strong style='color:var(--green);'>Lolos (" + E.fmtID(ev.gate.agg) + ")</strong>")
+      : "<strong style='color:var(--muted);'>Satu Rumpun</strong>";
+
+    var issuesHtml = (ev.outOfRange.length || ev.missing.length)
+      ? "<div style='font-size:11.5px;color:var(--red);background:var(--red-soft);border:1px solid #FECACA;border-radius:8px;padding:8px 10px;'>" +
+          (ev.outOfRange.length ? "<div><strong>Di luar rentang:</strong> " + E.esc(ev.outOfRange.join(", ")) + "</div>" : "") +
+          (ev.missing.length ? "<div><strong>Belum diisi:</strong> " + E.esc(ev.missing.join(", ")) + "</div>" : "") +
+        "</div>"
+      : "";
+
+    var r = 24, circ = 2 * Math.PI * r, off = circ * (1 - ev.readyPct / 100);
+    var col = SIPETAX.avColor(ev.tone);
+    return "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
+        "<strong class='sec-title'>Ringkasan</strong>" +
+        "<span class='st-pill st-" + ev.tone + "'><i></i>" + E.esc(ev.statusLabel) + "</span>" +
+      "</div>" +
+      "<div style='display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--border);'>" +
+        "<div style='position:relative;width:60px;height:60px;flex-shrink:0;display:flex;align-items:center;justify-content:center;'>" +
+          "<svg width='60' height='60' viewBox='0 0 60 60' style='transform:rotate(-90deg);'>" +
+            "<circle cx='30' cy='30' r='" + r + "' fill='none' stroke='#E2E8F0' stroke-width='6'/>" +
+            "<circle cx='30' cy='30' r='" + r + "' fill='none' stroke='" + col + "' stroke-width='6' stroke-linecap='round' stroke-dasharray='" + circ.toFixed(1) + "' stroke-dashoffset='" + off.toFixed(1) + "'/>" +
+          "</svg>" +
+          "<span class='tabular' style='position:absolute;font-size:13px;font-weight:800;'>" + ev.readyPct + "%</span>" +
+        "</div>" +
+        "<div style='display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;' class='tabular'>" +
+          "<div><div style='font-size:10.5px;color:var(--muted);font-weight:700;'>KINERJA (X)</div><div style='font-size:19px;font-weight:800;line-height:1.1;'>" + E.fmtID(ev.x) + "</div></div>" +
+          "<div><div style='font-size:10.5px;color:var(--muted);font-weight:700;'>POTENSI (Y)</div><div style='font-size:19px;font-weight:800;line-height:1.1;'>" + E.fmtID(ev.y) + "</div></div>" +
+          "<div style='grid-column:1/3;font-size:12px;font-weight:700;color:var(--teal);'>" + (ev.box ? "Kotak " + ev.box.num + " &middot; " + E.esc(ev.box.name) : "Tertunda") + "</div>" +
+        "</div>" +
+      "</div>" +
+      "<div class='callout " + calloutCls + "' style='font-size:12px;'>" + E.esc(ev.summary) + "</div>" +
+      "<div style='display:flex;flex-direction:column;gap:6px;font-size:12px;'>" +
+        "<div style='display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;background:var(--soft);'><span>Kelengkapan</span>" + compStatus + "</div>" +
+        "<div style='display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;background:var(--soft);'><span>Selisih penilai</span>" + spreadStatus + "</div>" +
+        "<div style='display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;background:var(--soft);'><span>Gerbang pindah</span>" + gateStatus + "</div>" +
+      "</div>" +
+      issuesHtml;
+  }
+
+  function updateLivePanel() {
+    if (!draft) return;
+    var ev = E.evaluateCandidate(draft);
+    var card = document.getElementById("liveValidationCard");
+    if (card) card.innerHTML = livePanelHTML(ev);
+    var k1 = document.getElementById("inpKpi1");
+    if (k1) k1.classList.toggle("is-err", !E.isValidKPI(draft.kpi1));
+    var k2 = document.getElementById("inpKpi2");
+    if (k2) k2.classList.toggle("is-err", !E.isValidKPI(draft.kpi2));
+  }
+
+  function render() {
+    var root = document.getElementById("pageRoot");
+    if (!SIPETAX.canEditScores()) {
+      var who = SIPETAX.isEMP() ? "Karyawan" : "Pimpinan / Auditor ISO (Read-Only)";
+      root.innerHTML =
+        "<div class='card card-pad' style='text-align:center;max-width:680px;margin:20px auto;'>" +
+          "<h2 style='font-size:18px;font-weight:800;'>Form Input Penilaian Terkunci untuk " + who + "</h2>" +
+          "<p style='color:var(--muted);margin-top:8px;font-size:13px;'>Sesuai matriks RBAC (Tabel 3.4), pengisian skor hanya dapat dilakukan oleh Tim HR, Manajer Unit (kolom Manajer), dan Atasan +1 (kolom Atasan +1).</p>" +
+          "<div style='margin-top:18px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;'>" +
+            "<a class='btn' href='rubrik.html'>Lihat Pedoman Rubrik</a>" +
+            (SIPETAX.isEMP() ? "<a class='btn btn-primary' href='kalibrasi.html'>Ajukan Koreksi / Banding</a>" : "<a class='btn btn-primary' href='audit.html'>Buka Dasbor Audit &amp; KPI</a>") +
+          "</div>" +
+        "</div>";
+      return;
+    }
+
+    var pool = SIPETAX.visibleCandidates();
+    if (!draft || (!isNewMode && !pool.some(function (c) { return c.code === draft.code; }))) initDraft();
+    if (!draft) {
+      root.innerHTML = "<div class='card card-pad' style='text-align:center;'><p style='color:var(--muted);margin-bottom:12px;'>Belum ada kandidat.</p>" +
+        (SIPETAX.isHR() ? "<button class='btn btn-primary' onclick='newCandidate()'>+ Kandidat Baru</button> <button class='btn' onclick='resetSeed()'>Reset Awal</button>" : "") + "</div>";
+      return;
+    }
+
+    var ev = E.evaluateCandidate(draft);
+    var job = E.JOBS[draft.targetJob] || E.JOBS.NET;
+    var hrOnly = !SIPETAX.isHR();
+
+    var k1Str = E.isEmpty(draft.kpi1) ? "" : (Number.isNaN(Number(draft.kpi1)) ? "" : E.fmtID(draft.kpi1));
+    var k2Str = E.isEmpty(draft.kpi2) ? "" : (Number.isNaN(Number(draft.kpi2)) ? "" : E.fmtID(draft.kpi2));
+
+    root.innerHTML =
+      "<div class='two-col-assess'>" +
+        "<div class='card card-pad' style='display:flex;flex-direction:column;gap:14px;'>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;'>" +
+            "<select class='select-soft' aria-label='Pilih kandidat' onchange='loadCandidate(this.value)'>" +
+              pool.map(function (c) {
+                return "<option value='" + E.esc(c.code) + "'" + (!isNewMode && c.code === draft.code ? " selected" : "") + ">" + E.esc(c.code) + " — " + E.esc(c.originRole) + "</option>";
+              }).join("") +
+              (isNewMode ? "<option value='" + E.esc(draft.code) + "' selected>" + E.esc(draft.code) + " (Baru)</option>" : "") +
+            "</select>" +
+            "<div style='display:flex;gap:6px;flex-wrap:wrap;'>" +
+              (SIPETAX.isHR()
+                ? "<select class='select-soft' aria-label='Skenario uji' onchange='if(this.value){loadScenario(this.value);this.value=\"\";}'>" +
+                    "<option value=''>Skenario Uji...</option>" +
+                    "<option value='S1'>S1 · Normal</option>" +
+                    "<option value='S2A'>S2A · Data Kosong</option>" +
+                    "<option value='S2B'>S2B · Kalibrasi</option>" +
+                    "<option value='S3'>S3 · Pindah Bidang</option>" +
+                  "</select>" +
+                  "<button class='btn btn-sm' onclick='resetSeed()'>Reset</button>"
+                : "") +
+            "</div>" +
+          "</div>" +
+
+          "<div class='form-2'>" +
+            "<div class='field'><label for='inpCode'>Kode</label><input id='inpCode' class='mono" + (!draft.code ? " is-err" : "") + "' value='" + E.esc(draft.code) + "'" + (!isNewMode && hrOnly ? " disabled" : "") + " oninput=\"onField('code',this.value)\"></div>" +
+            "<div class='field'><label for='inpRole'>Peran Saat Ini</label><input id='inpRole' value='" + E.esc(draft.originRole) + "'" + (hrOnly && !isNewMode ? " disabled" : "") + " oninput=\"onField('originRole',this.value)\"></div>" +
+            "<div class='field'><label for='inpTrack'>Rumpun Asal</label>" +
+              "<select id='inpTrack'" + (hrOnly ? " disabled" : "") + " onchange=\"onField('originTrack',this.value)\">" +
+                "<option value='Teknis'" + (draft.originTrack === "Teknis" ? " selected" : "") + ">Teknis</option>" +
+                "<option value='Sales'" + (draft.originTrack === "Sales" ? " selected" : "") + ">Sales</option>" +
+                "<option value='Administrasi'" + (draft.originTrack === "Administrasi" ? " selected" : "") + ">Administrasi</option>" +
+              "</select>" +
+            "</div>" +
+            "<div class='field'><label for='inpTarget'>Jabatan Target</label>" +
+              "<select id='inpTarget'" + (hrOnly ? " disabled" : "") + " onchange=\"onField('targetJob',this.value)\">" +
+                "<option value='NET'" + (draft.targetJob === "NET" ? " selected" : "") + ">Network &amp; Cyber Incident Handler</option>" +
+                "<option value='SALES'" + (draft.targetJob === "SALES" ? " selected" : "") + ">Account / Billing Relationship Officer</option>" +
+              "</select>" +
+            "</div>" +
+            "<div class='field'><label for='inpKpi1'>KPI Sem. 1</label><input id='inpKpi1' class='tabular" + (!E.isValidKPI(draft.kpi1) ? " is-err" : "") + "' inputmode='decimal' placeholder='1,00–4,00' value='" + k1Str + "'" + (hrOnly ? " disabled" : "") + " oninput=\"onField('kpi1',this.value)\"></div>" +
+            "<div class='field'><label for='inpKpi2'>KPI Sem. 2</label><input id='inpKpi2' class='tabular" + (!E.isValidKPI(draft.kpi2) ? " is-err" : "") + "' inputmode='decimal' placeholder='1,00–4,00' value='" + k2Str + "'" + (hrOnly ? " disabled" : "") + " oninput=\"onField('kpi2',this.value)\"></div>" +
+            "<div class='field'><label for='inpVer'>Verifikasi HR</label>" +
+              "<select id='inpVer' class='" + (draft.kpiVerified !== "Ya" ? "is-err" : "") + "'" + (hrOnly ? " disabled" : "") + " onchange=\"onField('kpiVerified',this.value)\">" +
+                "<option value='Ya'" + (draft.kpiVerified === "Ya" ? " selected" : "") + ">Terverifikasi</option>" +
+                "<option value='Belum'" + (draft.kpiVerified !== "Ya" ? " selected" : "") + ">Belum</option>" +
+              "</select>" +
+            "</div>" +
+            "<div class='field'><label for='inpTest'>Tes Internal</label>" +
+              "<select id='inpTest'" + (hrOnly ? " disabled" : "") + " onchange=\"onField('internalTest',this.value)\">" +
+                "<option value='Lulus'" + (draft.internalTest === "Lulus" ? " selected" : "") + ">Lulus</option>" +
+                "<option value='Belum Tes'" + (draft.internalTest === "Belum Tes" ? " selected" : "") + ">Belum Tes</option>" +
+                "<option value='Tidak Lulus'" + (draft.internalTest === "Tidak Lulus" ? " selected" : "") + ">Tidak Lulus</option>" +
+              "</select>" +
+            "</div>" +
+          "</div>" +
+
+          "<div class='tbl-wrap'><table class='tbl tbl-compact tabular'>" +
+            "<thead><tr><th>Kompetensi</th><th style='text-align:center;'>Manajer 45%</th><th style='text-align:center;'>Atasan+1 35%</th><th style='text-align:center;'>Rekan 20%</th><th style='text-align:center;'>Skor</th><th style='text-align:center;'>Selisih</th></tr></thead>" +
+            "<tbody>" +
+              job.competencies.map(function (comp, i) {
+                var s = draft.scores[i] || {};
+                var cr = ev.comps[i];
+                var gapStr = cr.gap !== null && cr.gap < 0 ? E.fmtID(cr.gap) : "&#10003;";
+                return "<tr>" +
+                  "<td><strong>" + comp.code + "</strong> · " + E.esc(comp.short) + " <span style='color:var(--muted);'>" + Math.round(comp.weight * 100) + "%</span>" +
+                    (comp.gate ? " <span class='tag tag-teal'>Gerbang</span>" : "") +
+                  "</td>" +
+                  "<td style='text-align:center;'>" + scoreButtons(i, "mgr", s.mgr, comp) + "</td>" +
+                  "<td style='text-align:center;'>" + scoreButtons(i, "up", s.up, comp) + "</td>" +
+                  "<td style='text-align:center;'>" + scoreButtons(i, "peer", s.peer, comp) + "</td>" +
+                  "<td style='text-align:center;'><div style='font-weight:800;'>" + E.fmtID(cr.agg) + "</div><div style='font-size:10.5px;font-weight:700;color:" + (cr.gap < 0 ? "var(--amber)" : "var(--green)") + ";'>" + gapStr + "</div></td>" +
+                  "<td style='text-align:center;font-weight:800;color:" + (cr.anom ? "var(--red)" : "var(--muted)") + ";'>" + E.fmtInt(cr.spread) + (cr.anom ? " !" : "") + "</td>" +
+                "</tr>";
+              }).join("") +
+            "</tbody>" +
+          "</table></div>" +
+
+          "<div class='field'>" +
+            "<label for='inpNotes'>Catatan Bukti (Anonim)</label>" +
+            "<textarea id='inpNotes' rows='2' oninput=\"onField('notes',this.value)\">" + E.esc(draft.notes || "") + "</textarea>" +
+          "</div>" +
+
+          "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;'>" +
+            "<div style='display:flex;gap:8px;'>" +
+              "<button class='btn btn-primary' onclick='saveForm()'>Simpan</button>" +
+              (SIPETAX.isHR() ? "<button class='btn' onclick='newCandidate()'>+ Baru</button>" : "") +
+            "</div>" +
+            (SIPETAX.isHR() && !isNewMode
+              ? "<div style='display:flex;gap:6px;'><button class='btn btn-sm' onclick='archiveCurrent()' title='Keluarkan dari 9-Box, simpan untuk audit ISO'>Arsipkan</button><button class='btn btn-danger-soft btn-sm' onclick='deleteCurrent()'>Hapus</button></div>"
+              : "") +
+          "</div>" +
+        "</div>" +
+
+        "<aside id='liveValidationCard' class='card card-pad sticky-col' style='display:flex;flex-direction:column;gap:14px;'>" +
+          livePanelHTML(ev) +
+        "</aside>" +
+      "</div>";
+  }
+
+  SIPETAX.mountShell("penilaian");
+  SIPETAX.subscribe(function () { draft = null; render(); });
+  initDraft();
+  render();
+})();
+</script>
+</body>
+</html>

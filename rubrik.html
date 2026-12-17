@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rubrik — SiPeTa-X | PT X (Persero)</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div id="siteHeader"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="title-with-ico">
+        <span class="ico-badge">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </span>
+        <h1 class="page-title">Rubrik Penilaian</h1>
+      </div>
+      <button class="btn btn-sm no-print" onclick="window.print()">Cetak</button>
+    </section>
+
+    <!-- 1. Stepped Visual Scale 1-4 -->
+    <div id="scaleGrid" class="scale-grid"></div>
+
+    <!-- 2. Competency Cards + Visual Weight Bar -->
+    <section class="card card-pad" style="margin-bottom:18px;">
+      <div class="card-head">
+        <div class="title-with-ico">
+          <span class="ico-badge ib-blue">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </span>
+          <h2 class="sec-title">Standar Kompetensi</h2>
+        </div>
+        <div class="seg-tabs no-print">
+          <button id="rBtnNet" class="seg-tab active" onclick="setJob('NET')">Jaringan &amp; Siber</button>
+          <button id="rBtnSales" class="seg-tab" onclick="setJob('SALES')">Relasi Bank</button>
+        </div>
+      </div>
+      <div id="rubricContent"></div>
+    </section>
+
+    <!-- 3. Rater Weights + Formulas (visually balanced!) -->
+    <div class="two-eq" style="margin-bottom:18px;">
+      <section class="card card-pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;height:100%;">
+        <div>
+          <div class="card-head">
+            <div class="title-with-ico">
+              <span class="ico-badge ib-green">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
+              <h2 class="sec-title">Bobot 3 Penilai</h2>
+            </div>
+            <span class="tag tag-muted">Input bulat 1–4</span>
+          </div>
+
+          <div class="seg-bar lg" style="margin-bottom:16px;">
+            <div class="seg-slice" style="width:45%;background:#0F5C6E;">Manajer 45%</div>
+            <div class="seg-slice" style="width:35%;background:#2563EB;">Atasan+1 35%</div>
+            <div class="seg-slice" style="width:20%;background:#0D9488;">Rekan 20%</div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="soft-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:10px;height:10px;border-radius:3px;background:#0F5C6E;flex-shrink:0;"></span>
+                <div><strong style="font-size:13px;">Manajer Unit</strong><div style="font-size:11px;color:var(--muted);">Atasan langsung</div></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="tag tag-teal">Kolom Manajer</span>
+                <strong class="tabular" style="font-size:15px;width:36px;text-align:right;">45%</strong>
+              </div>
+            </div>
+            <div class="soft-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:10px;height:10px;border-radius:3px;background:#2563EB;flex-shrink:0;"></span>
+                <div><strong style="font-size:13px;">Atasan +1</strong><div style="font-size:11px;color:var(--muted);">Satu level di atas</div></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="tag tag-blue">Kolom Atasan+1</span>
+                <strong class="tabular" style="font-size:15px;width:36px;text-align:right;">35%</strong>
+              </div>
+            </div>
+            <div class="soft-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:10px;height:10px;border-radius:3px;background:#0D9488;flex-shrink:0;"></span>
+                <div><strong style="font-size:13px;">Rekan Kerja</strong><div style="font-size:11px;color:var(--muted);">Wawancara HR</div></div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="tag tag-green">Input Tim HR</span>
+                <strong class="tabular" style="font-size:15px;width:36px;text-align:right;">20%</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:6px;">Zona 9-Box (Sumbu X &amp; Y)</div>
+          <div class="zone-bar">
+            <div style="background:#FEE2E2;color:#991B1B;">Rendah &middot; 1,00–2,49</div>
+            <div style="background:#FEF3C7;color:#92400E;">Sedang &middot; 2,50–3,24</div>
+            <div style="background:#DCFCE7;color:#166534;">Tinggi &middot; 3,25–4,00</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card card-pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;height:100%;">
+        <div>
+          <div class="card-head">
+            <div class="title-with-ico">
+              <span class="ico-badge ib-indigo">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              </span>
+              <h2 class="sec-title">Rumus &amp; Ambang</h2>
+            </div>
+            <span class="tag tag-indigo">Non-AI</span>
+          </div>
+
+          <div class="formula-grid">
+            <div class="formula-tile">
+              <div class="ft-lbl">Kinerja (X)</div>
+              <div class="ft-eq">0,50&middot;S1 + 0,50&middot;S2</div>
+            </div>
+            <div class="formula-tile">
+              <div class="ft-lbl">Kompetensi (Ci)</div>
+              <div class="ft-eq">0,45M + 0,35A + 0,20R</div>
+            </div>
+            <div class="formula-tile">
+              <div class="ft-lbl">Potensi (Y)</div>
+              <div class="ft-eq">35/25/20/20% &middot; C1–C4</div>
+            </div>
+            <div class="formula-tile">
+              <div class="ft-lbl">Kesiapan (%)</div>
+              <div class="ft-eq">ROUND((X + Y) / 8)</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:8px;">3 Aturan Pengecualian</div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-radius:8px;background:var(--red-soft);border:1px solid #FECACA;font-size:12px;">
+              <strong>1. Data Kosong / Invalid</strong>
+              <span class="tag tag-red">Tunda &middot; 0%</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-radius:8px;background:var(--red-soft);border:1px solid #FECACA;font-size:12px;">
+              <strong>2. Selisih Penilai &ge; 2</strong>
+              <span class="tag tag-red">Kalibrasi &middot; cap 60%</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-radius:8px;background:var(--amber-soft);border:1px solid #FDE68A;font-size:12px;">
+              <strong>3. Lintas Bidang &amp; C1 &lt; 3,00</strong>
+              <span class="tag tag-amber">Mentoring &middot; cap 70%</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--muted);padding-top:8px;border-top:1px solid var(--border);">
+          <span>Cap tes:</span>
+          <span class="tag tag-blue">Belum Tes &le; 75%</span>
+          <span class="tag tag-muted">Tidak Lulus &le; 55%</span>
+          <a class="tag tag-amber no-print" href="kalibrasi.html" style="margin-left:auto;text-decoration:none;">Jalur banding &middot; SLA 5 HK &rarr;</a>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. Status Cards 3x2 -->
+    <section class="card card-pad">
+      <div class="card-head">
+        <div class="title-with-ico">
+          <span class="ico-badge ib-slate">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <h2 class="sec-title">Padanan Status</h2>
+        </div>
+        <span class="tag tag-muted">Web &harr; Bab III</span>
+      </div>
+      <div class="status-grid">
+        <div class="status-tile" style="--st-c:#16A34A;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span class="st st-ok"><i></i>Siap Promosi</span>
+            <span class="tag tag-green">Ready Now</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--muted);">X,Y &ge; 3,25 &middot; C1 &ge; 3,00 &middot; Ci &ge; 2,75 &middot; Lulus</div>
+        </div>
+        <div class="status-tile" style="--st-c:#2563EB;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span class="st st-info"><i></i>Siap 6-12 Bln</span>
+            <span class="tag tag-blue">Ready 6–12m</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--muted);">X,Y &ge; 2,75 &middot; 0 anomali &middot; Tes &ne; Gagal</div>
+        </div>
+        <div class="status-tile" style="--st-c:#D97706;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span class="st st-warn"><i></i>Perlu Mentoring</span>
+            <span class="tag tag-amber">Gate Hold</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--muted);">Lintas bidang &middot; C1 &lt; 3,00 &middot; X,Y &ge; 2,75</div>
+        </div>
+        <div class="status-tile" style="--st-c:#DC2626;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span class="st st-err"><i></i>Perlu Kalibrasi</span>
+            <span class="tag tag-red">Calibration</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--muted);">Max &minus; Min penilai &ge; 2 tingkat</div>
+        </div>
+        <div class="status-tile" style="--st-c:#991B1B;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span class="st st-err"><i></i>Data Belum Lengkap</span>
+            <span class="tag tag-red">Incomplete</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--muted);">Kolom wajib kosong / HR belum verifikasi</div>
+        </div>
+        <div class="status-tile" style="--st-c:#64748B;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span class="st st-muted"><i></i>Belum Siap</span>
+            <span class="tag tag-muted">Not Ready</span>
+          </div>
+          <div class="mono" style="font-size:11px;color:var(--muted);">X/Y &lt; 2,75 atau Tidak Lulus Tes</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="siteFooter"></div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var E = SIPETAX.E;
+  var scaleColors = { 1: "#DC2626", 2: "#D97706", 3: "#0F5C6E", 4: "#15803D" };
+  var scaleTags = { 1: "tag-red", 2: "tag-amber", 3: "tag-teal", 4: "tag-green" };
+  var barColors = ["#0F5C6E", "#1D4ED8", "#0D9488", "#4338CA"];
+
+  document.getElementById("scaleGrid").innerHTML = E.SCALE_DESC.map(function (s) {
+    var col = scaleColors[s.n];
+    var bars = [1, 2, 3, 4].map(function (b) {
+      return "<span class='" + (b <= s.n ? "on" : "") + "'></span>";
+    }).join("");
+    return "<div class='scale-card" + (s.target ? " is-target" : "") + "' style='--sc-color:" + col + ";--m-color:" + col + ";'>" +
+      "<div>" +
+        "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
+          "<span style='width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;background:" + col + ";color:#FFFFFF;'>" + s.n + "</span>" +
+          "<div class='level-meter' aria-hidden='true'>" + bars + "</div>" +
+        "</div>" +
+        "<div style='font-size:14.5px;font-weight:800;color:var(--ink);'>" + E.esc(s.title) + "</div>" +
+        "<div style='font-size:11px;font-weight:600;color:var(--muted);margin-bottom:8px;'>" + E.esc(s.en) + "</div>" +
+        "<p style='font-size:12px;color:var(--ink-2);line-height:1.5;'>" + E.esc(s.desc) + "</p>" +
+      "</div>" +
+      "<div><span class='tag " + scaleTags[s.n] + "'>" + E.esc(s.note) + "</span></div>" +
+    "</div>";
+  }).join("");
+
+  window.setJob = function (j) {
+    document.getElementById("rBtnNet").classList.toggle("active", j === "NET");
+    document.getElementById("rBtnSales").classList.toggle("active", j === "SALES");
+    var job = E.JOBS[j];
+
+    var segs = job.competencies.map(function (c, i) {
+      var pct = Math.round(c.weight * 100);
+      return "<div class='seg-slice' style='width:" + pct + "%;background:" + barColors[i] + ";'>" + c.code + " &middot; " + pct + "%</div>";
+    }).join("");
+
+    var cards = job.competencies.map(function (c, i) {
+      var pct = Math.round(c.weight * 100);
+      var barsHtml = [1, 2, 3, 4].map(function (n) {
+        var txt = (c.bars && c.bars[n]) ? c.bars[n] : E.SCALE_DESC[n - 1].desc;
+        return "<div class='bars-row" + (n === 3 ? " is-target" : "") + "'>" +
+          "<span class='bars-num' style='background:" + scaleColors[n] + ";'>" + n + "</span>" +
+          "<span>" + E.esc(txt) + (n === 3 ? " <strong style='color:var(--teal);'>(" + (c.gate ? "Gerbang" : "Target") + ")</strong>" : "") + "</span>" +
+        "</div>";
+      }).join("");
+      return "<div class='comp-card" + (c.gate ? " is-gate" : "") + "'>" +
+        "<div>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;'>" +
+            "<div style='display:flex;align-items:center;gap:7px;'>" +
+              "<span class='mono' style='padding:3px 8px;border-radius:7px;font-size:12px;font-weight:800;background:" + barColors[i] + ";color:#FFFFFF;'>" + c.code + "</span>" +
+              (c.gate ? "<span class='tag tag-teal'>Gerbang Wajib &ge; 3,00</span>" : "<span class='tag tag-muted'>Target &ge; 3,00</span>") +
+            "</div>" +
+            "<strong class='tabular' style='font-size:16px;color:" + barColors[i] + ";'>" + pct + "%</strong>" +
+          "</div>" +
+          "<div style='font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.35;margin-bottom:8px;'>" + E.esc(c.full) + "</div>" +
+          "<div class='mini-bar'><div class='mini-bar-fill' style='width:" + pct + "%;background:" + barColors[i] + ";'></div></div>" +
+        "</div>" +
+        "<div class='comp-meta'>" +
+          "<div><strong>Mentoring:</strong> " + E.esc(c.mentoring) + "</div>" +
+          "<div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;'>" +
+            "<span class='tag tag-muted'>" + E.esc(c.mentorRole) + "</span>" +
+            "<span class='tag tag-blue'>" + E.esc(c.weeks) + "</span>" +
+          "</div>" +
+          "<div style='color:var(--muted);'><strong>Target mentoring:</strong> " + E.esc(c.kpiSuccess) + "</div>" +
+          "<details class='bars-acc'>" +
+            "<summary>Indikator perilaku 1–4</summary>" +
+            "<div class='bars-list'>" + barsHtml + "</div>" +
+          "</details>" +
+        "</div>" +
+      "</div>";
+    }).join("");
+
+    document.getElementById("rubricContent").innerHTML =
+      "<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-size:12px;'>" +
+        "<span class='tag tag-muted'>" + E.esc(job.unit) + "</span>" +
+        "<span class='tag tag-teal'>KPI: " + E.esc(job.kpiLabel) + "</span>" +
+        "<span class='tag tag-blue'>PIC: " + E.esc(job.pic) + "</span>" +
+      "</div>" +
+      "<div class='seg-bar lg'>" + segs + "</div>" +
+      "<div class='comp-grid'>" + cards + "</div>";
+  };
+
+  SIPETAX.mountShell("rubrik");
+  setJob("NET");
+})();
+</script>
+</body>
+</html>
