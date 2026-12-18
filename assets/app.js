@@ -66,26 +66,38 @@
 
   function subscribe(fn) { onChangeCallbacks.push(fn); }
 
-  // ===== RBAC HELPERS =====
+  // ===== RBAC HELPERS (6 PERAN — TERSINKRON DENGAN MATRIKS FINAL) =====
+  // 1. HR        : Admin override penuh (semua kolom penilai Mgr/Atasan+1/Rekan, KPI/verifikasi/tes, + Baru, AI, Berita Acara, Sahkan, Arsip/Pulihkan/Hapus)
+  // 2. MGR_NET   : Scoped NET/Teknis; hanya kolom Manajer (45%), What-If, Mentoring AI unit Teknis, ajukan banding, lihat Audit unit Teknis (read-only)
+  // 3. MGR_SALES : Scoped SALES/Sales; hanya kolom Manajer (45%), What-If, Mentoring AI unit Sales, ajukan banding, lihat Audit unit Sales (read-only)
+  // 4. UP_NET    : Scoped NET/Teknis; hanya kolom Atasan +1 (35%), What-If, Mentoring AI unit Teknis, ajukan banding, lihat Audit unit Teknis (read-only)
+  // 5. EMP       : Hanya ringkasan pribadi KND-001, Rubrik, & formulir banding pribadi (Penilaian, AI, Audit terkunci)
+  // 6. AUD       : Read-only seluruh data aktif & arsip, 9-Box, dasbor KPI, Log Audit, serta unduh CSV/Cetak
+  var RBAC_MATRIX = {
+    HR:        { scope: "Semua unit (Aktif & Arsip)", raterCols: ["mgr", "up", "peer"], adminOverride: true,  canCreateCandidate: true,  canArchiveDelete: true,  canUseAI: true,  canSimulate: true,  canSubmitBanding: true,  canResolveBanding: true,  canApproveDecision: true,  canViewAudit: true  },
+    MGR_NET:   { scope: "Unit Teknis / NET",          raterCols: ["mgr"],               adminOverride: false, canCreateCandidate: false, canArchiveDelete: false, canUseAI: true,  canSimulate: true,  canSubmitBanding: true,  canResolveBanding: false, canApproveDecision: false, canViewAudit: true  },
+    MGR_SALES: { scope: "Unit Sales / SALES",         raterCols: ["mgr"],               adminOverride: false, canCreateCandidate: false, canArchiveDelete: false, canUseAI: true,  canSimulate: true,  canSubmitBanding: true,  canResolveBanding: false, canApproveDecision: false, canViewAudit: true  },
+    UP_NET:    { scope: "Unit Teknis / NET",          raterCols: ["up"],                adminOverride: false, canCreateCandidate: false, canArchiveDelete: false, canUseAI: true,  canSimulate: true,  canSubmitBanding: true,  canResolveBanding: false, canApproveDecision: false, canViewAudit: true  },
+    EMP:       { scope: "Pribadi (KND-001)",          raterCols: [],                    adminOverride: false, canCreateCandidate: false, canArchiveDelete: false, canUseAI: false, canSimulate: false, canSubmitBanding: true,  canResolveBanding: false, canApproveDecision: false, canViewAudit: false },
+    AUD:       { scope: "Semua unit (Read-Only)",     raterCols: [],                    adminOverride: false, canCreateCandidate: false, canArchiveDelete: false, canUseAI: false, canSimulate: false, canSubmitBanding: false, canResolveBanding: false, canApproveDecision: false, canViewAudit: true  }
+  };
+
   function getRole() { return activeRole; }
   function getRoleObj() { return E.ROLES[activeRole] || E.ROLES.HR; }
+  function getRolePerms() { return RBAC_MATRIX[activeRole] || RBAC_MATRIX.HR; }
   function isHR() { return activeRole === "HR"; }
   function isEMP() { return activeRole === "EMP"; }
   function isAUD() { return activeRole === "AUD"; }
   function isManager() { return activeRole === "MGR_NET" || activeRole === "MGR_SALES"; }
   function isUp() { return activeRole === "UP_NET"; }
   function isReadOnly() { return activeRole === "AUD"; }
-  function canEditScores() { return isHR() || isManager() || isUp(); }
-  function canEditRaterCol(who) {
-    if (isHR()) return true;
-    if (isManager() && who === "mgr") return true;
-    if (isUp() && who === "up") return true;
-    return false;
-  }
-  function canUseAI() { return isHR() || isManager() || isUp(); }
-  function canSimulate() { return isHR() || isManager() || isUp(); }
-  function canResolveBanding() { return isHR(); }
-  function canApproveDecision() { return isHR(); }
+  function canEditScores() { return getRolePerms().raterCols.length > 0; }
+  function canCreateCandidate() { return getRolePerms().canCreateCandidate; }
+  function canEditRaterCol(who) { return getRolePerms().raterCols.indexOf(who) >= 0; }
+  function canUseAI() { return getRolePerms().canUseAI; }
+  function canSimulate() { return getRolePerms().canSimulate; }
+  function canResolveBanding() { return getRolePerms().canResolveBanding; }
+  function canApproveDecision() { return getRolePerms().canApproveDecision; }
 
   function visibleCandidates(list, includeArchived) {
     var src = (list || store.candidates).filter(function (c) { return includeArchived ? true : !c.archived; });
@@ -681,11 +693,13 @@
     getStore: function () { return store; },
     getSyncState: function () { return syncState; },
     subscribe: subscribe,
+    RBAC_MATRIX: RBAC_MATRIX,
     getRole: getRole,
     getRoleObj: getRoleObj,
+    getRolePerms: getRolePerms,
     changeRole: changeRole,
     isHR: isHR, isEMP: isEMP, isAUD: isAUD, isManager: isManager, isUp: isUp, isReadOnly: isReadOnly,
-    canEditScores: canEditScores, canEditRaterCol: canEditRaterCol, canUseAI: canUseAI,
+    canEditScores: canEditScores, canCreateCandidate: canCreateCandidate, canEditRaterCol: canEditRaterCol, canUseAI: canUseAI,
     canSimulate: canSimulate, canResolveBanding: canResolveBanding, canApproveDecision: canApproveDecision,
     visibleCandidates: visibleCandidates,
     archivedCandidates: archivedCandidates,

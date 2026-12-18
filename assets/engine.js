@@ -176,12 +176,12 @@
   ];
 
   var ROLES = {
-    HR:        { id: "HR",        label: "Tim HR (Admin)",          short: "Tim HR",          desc: "Akses penuh seluruh unit, verifikasi KPI & tes, input rekan, kalibrasi, draf AI, & pengesahan keputusan." },
-    MGR_NET:   { id: "MGR_NET",   label: "Manajer Unit (Teknis)",   short: "Manajer Teknis",  desc: "Hanya melihat kandidat rumpun Teknis/NET dan hanya dapat mengisi kolom penilai Manajer (45%)." },
-    MGR_SALES: { id: "MGR_SALES", label: "Manajer Unit (Sales)",    short: "Manajer Sales",   desc: "Hanya melihat kandidat rumpun Sales/SALES dan hanya dapat mengisi kolom penilai Manajer (45%)." },
-    UP_NET:    { id: "UP_NET",    label: "Atasan +1 (Teknis)",      short: "Atasan +1",       desc: "Hanya melihat kandidat rumpun Teknis/NET dan hanya dapat mengisi kolom penilai Atasan +1 (35%)." },
-    EMP:       { id: "EMP",       label: "Karyawan (KND-001)",      short: "Karyawan",        desc: "Hanya melihat ringkasan pribadi KND-001, pedoman rubrik, dan dapat mengajukan koreksi/banding." },
-    AUD:       { id: "AUD",       label: "Pimpinan / Auditor ISO",  short: "Auditor ISO",     desc: "Mode hanya baca (read-only) untuk meninjau dasbor KPI, 9-Box, log audit, dan mengunduh laporan ISO." }
+    HR:        { id: "HR",        label: "Tim HR (Admin)",          short: "Tim HR",          desc: "Akses penuh (admin override) seluruh unit & semua kolom penilai (Mgr/Atasan+1/Rekan), verifikasi KPI & tes, + Baru, kalibrasi/Berita Acara, Mentoring AI, pengesahan, arsip, & hapus." },
+    MGR_NET:   { id: "MGR_NET",   label: "Manajer Unit (Teknis)",   short: "Manajer Teknis",  desc: "Hanya melihat kandidat rumpun Teknis/NET; mengisi kolom Manajer (45%), simulasi What-If, Mentoring AI unit Teknis, & ajukan tiket kalibrasi." },
+    MGR_SALES: { id: "MGR_SALES", label: "Manajer Unit (Sales)",    short: "Manajer Sales",   desc: "Hanya melihat kandidat rumpun Sales/SALES; mengisi kolom Manajer (45%), simulasi What-If, Mentoring AI unit Sales, & ajukan tiket kalibrasi." },
+    UP_NET:    { id: "UP_NET",    label: "Atasan +1 (Teknis)",      short: "Atasan +1",       desc: "Hanya melihat kandidat rumpun Teknis/NET; mengisi kolom Atasan +1 (35%), simulasi What-If, Mentoring AI unit Teknis, & ajukan tiket kalibrasi." },
+    EMP:       { id: "EMP",       label: "Karyawan (KND-001)",      short: "Karyawan",        desc: "Hanya melihat ringkasan pribadi KND-001, pedoman rubrik, dan dapat mengajukan koreksi/banding pribadi (SLA 5 HK)." },
+    AUD:       { id: "AUD",       label: "Pimpinan / Auditor ISO",  short: "Auditor ISO",     desc: "Mode hanya baca (read-only) untuk meninjau dasbor KPI, 9-Box, daftar aktif/arsip, log audit, dan mengunduh CSV/Cetak." }
   };
 
   function getDefaultCandidates() {
@@ -385,46 +385,46 @@
 
     var statusCode, statusLabel, statusEn, tone, group, summary, ctaLabel, ctaHref;
     if (invalidCount > 0) {
-      statusCode = "HOLD_INCOMPLETE"; statusLabel = "Data Belum Lengkap"; statusEn = "Incomplete Hold";
+      statusCode = "HOLD_INCOMPLETE"; statusLabel = "Data Belum Lengkap"; statusEn = "Tertahan Validasi";
       tone = "err"; group = "HOLD";
       var issues = outOfRange.concat(missing);
       summary = (outOfRange.length ? "Ada nilai di luar rentang: " : "Kolom wajib belum lengkap: ") + issues.slice(0, 3).join(", ") + (issues.length > 3 ? " (+" + (issues.length - 3) + " lagi)" : "") + ".";
       ctaLabel = "Lengkapi Penilaian"; ctaHref = "penilaian.html?code=" + encodeURIComponent(c.code);
     } else if (calAlerts.length > 0) {
-      statusCode = "HOLD_CALIBRATION"; statusLabel = "Perlu Kalibrasi"; statusEn = "Calibration Hold";
+      statusCode = "HOLD_CALIBRATION"; statusLabel = "Perlu Kalibrasi"; statusEn = "Tertahan Anomali";
       tone = "err"; group = "HOLD";
       summary = "Selisih skor " + calAlerts[0].code + " terpaut " + fmtInt(calAlerts[0].spread) + " tingkat (batas wajar <= 1 tingkat). Wajib rapat penyamaan pendapat [FT-9].";
       ctaLabel = "Buka Kalibrasi"; ctaHref = "kalibrasi.html";
     } else if (crossBlocked) {
       if (x >= 2.75 && y >= 2.75 && c.internalTest !== "Tidak Lulus") {
-        statusCode = "GATE_BLOCKED"; statusLabel = "Perlu Mentoring"; statusEn = "Cross-Function Gate Hold";
+        statusCode = "GATE_BLOCKED"; statusLabel = "Perlu Mentoring"; statusEn = "Tertahan Gerbang";
         tone = "warn"; group = "DEV";
-        summary = "Promosi pindah bidang tertahan gerbang wajib: " + gate.code + " (" + fmtID(gate.agg) + ") belum mencapai 3,00. Wajib mentoring & diklat terarah.";
+        summary = "Promosi pindah bidang tertahan gerbang wajib: " + gate.code + " (" + fmtID(gate.agg) + ") belum mencapai 3,00. Wajib mentoring & diklat terarah [FT-7].";
         ctaLabel = "Susun Draf Mentoring AI"; ctaHref = "mentoring-ai.html?code=" + encodeURIComponent(c.code);
       } else {
-        statusCode = "NOT_READY"; statusLabel = "Belum Siap"; statusEn = "Not Ready";
+        statusCode = "NOT_READY"; statusLabel = "Belum Siap"; statusEn = "Pembinaan Dasar";
         tone = "muted"; group = "LOW";
-        summary = "Belum memenuhi standar minimal jabatan target (" + gate.code + " = " + fmtID(gate.agg) + (c.internalTest === "Tidak Lulus" ? ", dan Tidak Lulus Tes Internal" : "") + ").";
+        summary = "Belum memenuhi standar minimal jabatan target (" + gate.code + " = " + fmtID(gate.agg) + (c.internalTest === "Tidak Lulus" ? ", dan Tidak Lulus Tes Internal [FT-8]" : "") + ").";
         ctaLabel = "Lihat Rubrik"; ctaHref = "rubrik.html";
       }
     } else if (x >= 3.25 && y >= 3.25 && !gateFailed && minComp >= 2.75 && c.kpiVerified === "Ya" && c.internalTest === "Lulus") {
-      statusCode = "READY_NOW"; statusLabel = "Siap Promosi"; statusEn = "Ready Now";
+      statusCode = "READY_NOW"; statusLabel = "Siap Promosi"; statusEn = "Suksesor Utama";
       tone = "ok"; group = "READY";
       summary = gaps.length > 0
-        ? "Memenuhi syarat suksesor utama. Disarankan mentoring ringan pra-promosi pada " + gaps.map(function (g) { return g.code + " (" + fmtID(g.gap) + ")"; }).join(", ") + "."
+        ? "Memenuhi syarat suksesor utama. Disarankan mentoring ringan pra-promosi [FT-7] pada " + gaps.map(function (g) { return g.code + " (" + fmtID(g.gap) + ")"; }).join(", ") + "."
         : "Memenuhi seluruh syarat suksesor utama tanpa celah kompetensi (0 gap).";
       ctaLabel = "Susun Draf Mentoring AI"; ctaHref = "mentoring-ai.html?code=" + encodeURIComponent(c.code);
     } else if (x >= 2.75 && y >= 2.75 && c.internalTest !== "Tidak Lulus") {
-      statusCode = "READY_6_12"; statusLabel = "Siap 6-12 Bln"; statusEn = "Ready in 6–12 Months";
+      statusCode = "READY_6_12"; statusLabel = "Siap 6-12 Bln"; statusEn = "Kader Berkembang";
       tone = "info"; group = "DEV";
       var reasons = [];
       if (gaps.length) reasons.push("penutupan gap " + gaps.map(function (g) { return g.code; }).join(", "));
       if (c.internalTest === "Belum Tes") reasons.push("penjadwalan tes internal holding [FT-8]");
       if (gateFailed) reasons.push("penguatan gerbang " + gate.code + " >= 3,00");
-      summary = "Kandidat pengembangan 6–12 bulan; fokus pada " + (reasons.length ? reasons.join(" dan ") : "penguatan kompetensi inti") + ".";
+      summary = "Kandidat pengembangan 6–12 bulan; fokus pada " + (reasons.length ? reasons.join(" dan ") : "penguatan kompetensi inti") + " [FT-7].";
       ctaLabel = "Susun Draf Mentoring AI"; ctaHref = "mentoring-ai.html?code=" + encodeURIComponent(c.code);
     } else {
-      statusCode = "NOT_READY"; statusLabel = "Belum Siap"; statusEn = "Not Ready";
+      statusCode = "NOT_READY"; statusLabel = "Belum Siap"; statusEn = "Pembinaan Dasar";
       tone = "muted"; group = "LOW";
       summary = c.internalTest === "Tidak Lulus"
         ? "Tidak lulus tes internal holding [FT-8]; wajib pembinaan dasar dan mengulang tes internal."
@@ -473,7 +473,7 @@
       return "  - " + r.code + " — " + r.full + " (Bobot " + Math.round(r.weight * 100) + "%): Skor=" + fmtID(r.agg) + " (" + detail3 + ")" + gapTxt + gateTxt;
     }).join("\n");
 
-    var duration = ev.crossBlocked ? "8 minggu (program intensif lintas bidang)" : (ev.gaps.length >= 2 ? "6–8 minggu" : "4 minggu");
+    var duration = ev.crossBlocked ? "8 minggu (program intensif lintas bidang)" : (ev.gaps.length >= 2 ? (ev.gaps.length === 2 ? "6 minggu" : "8 minggu") : "4 minggu");
 
     return [
       "=== PROMPT TERSTANDAR SiPeTa-X — ASISTEN DOKUMENTASI SDM (NON-KEPUTUSAN) ===",
@@ -577,27 +577,88 @@
     }
 
     var sec3 = [];
+    var planWeeksLabel = ev.crossBlocked ? "8 minggu" : (sortedGaps.length >= 2 ? (sortedGaps.length === 2 ? "6 minggu" : "8 minggu") : "4 minggu");
     if (sortedGaps.length === 0) {
       sec3.push("   • Minggu 1–2 | Topik: Pengayaan peran & kesiapan serah terima jabatan target | Metode: Shadowing & briefing strategis (2 sesi x 60 mnt) | Mentor: " + ev.job.competencies[0].mentorRole + " | Indikator: Peta risiko 90 hari pertama tersusun.");
       sec3.push("   • Minggu 3–4 | Topik: Mentoring lintas unit & kesiapan menjadi mentor junior | Metode: Peer-coaching & rapat koordinasi lintas fungsi | Mentor: " + ev.job.competencies[3].mentorRole + " | Indikator: Umpan balik tertulis dari minimal 1 unit mitra.");
+    } else if (sortedGaps.length === 1 && !sortedGaps[0].gate && !ev.crossBlocked) {
+      // 1 gap non-gerbang (mis. KND-001 pada N4): tepat 4 minggu dalam 2 blok (Minggu 1–2 & Minggu 3–4) selaras ilustrasi Laporan Final
+      var g1 = sortedGaps[0];
+      sec3.push("   • Minggu 1–2 [PRIORITAS 1 — " + g1.code + ", gap " + fmtID(g1.gap) + "]");
+      sec3.push("     - Topik & Metode : " + g1.mentoring + " — penguatan protokol & shadowing (2 sesi x 60 mnt).");
+      sec3.push("     - Peran Mentor   : " + g1.mentorRole + " (nama ditetapkan manual oleh HR/Manajer).");
+      sec3.push("     - Fokus Tahap 1  : Pemetaan alur kerja & studi kasus lapangan terkait " + g1.short + ".");
+      sec3.push("   • Minggu 3–4 [PRAKTIK TERAPAN & EVALUASI ULANG — " + g1.code + "]");
+      sec3.push("     - Topik & Metode : Simulasi krisis/roleplay lintas unit & penilaian ulang kompetensi " + g1.code + ".");
+      sec3.push("     - Peran Mentor   : " + g1.mentorRole + " bersama PIC unit mitra.");
+      sec3.push("     - Indikator Lulus: " + g1.kpiSuccess);
+    } else if (ev.crossBlocked) {
+      // Program intensif lintas bidang: tepat 8 minggu (Minggu 1–8)
+      if (sortedGaps.length === 1) {
+        var gg = sortedGaps[0];
+        sec3.push("   • Minggu 1–4 [PRIORITAS 1 (GERBANG) — " + gg.code + ", gap " + fmtID(gg.gap) + "]");
+        sec3.push("     - Topik & Metode : " + gg.mentoring + " (4 sesi x 90 mnt + shadowing intensif).");
+        sec3.push("     - Peran Mentor   : " + gg.mentorRole + " (nama ditetapkan manual oleh HR/Manajer).");
+        sec3.push("     - Fokus Tahap 1  : Penguasaan fondasi standar gerbang " + gg.short + ".");
+        sec3.push("   • Minggu 5–6 [PRAKTIK TERBIMBING — " + gg.code + "]");
+        sec3.push("     - Topik & Metode : Penugasan studi kasus operasional & diklat terarah [FT-7].");
+        sec3.push("     - Peran Mentor   : " + gg.mentorRole + ".");
+        sec3.push("   • Minggu 7–8 [SIMULASI PENUH & UJI GERBANG — " + gg.code + "]");
+        sec3.push("     - Topik & Metode : Simulasi komprehensif & asesmen ulang gerbang " + gg.code + " >= 3,00.");
+        sec3.push("     - Indikator Lulus: " + gg.kpiSuccess);
+      } else if (sortedGaps.length === 2) {
+        var ga = sortedGaps[0], gb = sortedGaps[1];
+        sec3.push("   • Minggu 1–4 [PRIORITAS 1 (GERBANG) — " + ga.code + ", gap " + fmtID(ga.gap) + "]");
+        sec3.push("     - Topik & Metode : " + ga.mentoring + " (4 sesi x 90 mnt + praktik/diklat [FT-7]).");
+        sec3.push("     - Peran Mentor   : " + ga.mentorRole + " (nama ditetapkan manual oleh HR/Manajer).");
+        sec3.push("     - Indikator Lulus: " + ga.kpiSuccess);
+        sec3.push("   • Minggu 5–6 [PRIORITAS 2 — " + gb.code + ", gap " + fmtID(gb.gap) + "]");
+        sec3.push("     - Topik & Metode : " + gb.mentoring + " (2 sesi x 60 mnt + studi kasus).");
+        sec3.push("     - Peran Mentor   : " + gb.mentorRole + ".");
+        sec3.push("     - Indikator Lulus: " + gb.kpiSuccess);
+        sec3.push("   • Minggu 7–8 [INTEGRASI LINTAS BIDANG & EVALUASI GERBANG — " + ga.code + ", " + gb.code + "]");
+        sec3.push("     - Topik & Metode : Roleplay terpadu kasus klien/operasi & penilaian ulang gerbang " + ga.code + " >= 3,00.");
+        sec3.push("     - Peran Mentor   : " + ev.job.pic + ".");
+        sec3.push("     - Indikator Lulus: Seluruh skor ulang >= 3,00 (khususnya gerbang " + ga.code + ") sebelum pengajuan ulang pemetaan.");
+      } else {
+        // 3–4 gap lintas bidang: dibagi rata menjadi tepat 8 minggu (4 blok x 2 minggu)
+        var weekC = 1;
+        sortedGaps.slice(0, 4).forEach(function (g, idx) {
+          var span = (sortedGaps.length === 3 && idx === 0) ? 4 : 2;
+          var wS = weekC, wE = weekC + span - 1;
+          weekC = wE + 1;
+          var prio = g.gate ? "PRIORITAS 1 (GERBANG)" : "PRIORITAS " + (idx + 1);
+          sec3.push("   • Minggu " + wS + "–" + wE + " [" + prio + " — " + g.code + ", gap " + fmtID(g.gap) + "]");
+          sec3.push("     - Topik & Metode : " + g.mentoring + " (" + (span === 4 ? "4 sesi x 90 mnt + diklat [FT-7]" : "2 sesi x 60 mnt + studi kasus") + ").");
+          sec3.push("     - Peran Mentor   : " + g.mentorRole + " (nama ditetapkan manual oleh HR/Manajer).");
+          sec3.push("     - Indikator Lulus: " + g.kpiSuccess);
+        });
+      }
     } else {
+      // Non-crossBlocked dengan >= 2 gap: 2 gap = 6 minggu (2+2+2), 3–4 gap = 8 minggu
       var weekCursor = 1;
       sortedGaps.forEach(function (g, idx) {
-        var span = g.gate ? 4 : 2;
+        var span = 2;
         var wStart = weekCursor;
         var wEnd = weekCursor + span - 1;
-        weekCursor += (span === 4 ? 4 : 2);
+        weekCursor += span;
         var prio = g.gate ? "PRIORITAS 1 (GERBANG)" : "PRIORITAS " + (idx + 1);
         sec3.push("   • Minggu " + wStart + "–" + wEnd + " [" + prio + " — " + g.code + ", gap " + fmtID(g.gap) + "]");
-        sec3.push("     - Topik & Metode : " + g.mentoring + " (" + (g.gate ? "4 sesi x 90 mnt + praktik/diklat" : "2 sesi x 60 mnt + studi kasus") + ").");
+        sec3.push("     - Topik & Metode : " + g.mentoring + " (2 sesi x 60 mnt + studi kasus [FT-7]).");
         sec3.push("     - Peran Mentor   : " + g.mentorRole + " (nama ditetapkan manual oleh HR/Manajer).");
         sec3.push("     - Indikator Lulus: " + g.kpiSuccess);
       });
+      if (weekCursor <= 7) {
+        sec3.push("   • Minggu " + weekCursor + "–" + (weekCursor + 1) + " [INTEGRASI & EVALUASI ULANG — " + sortedGaps.map(function (g) { return g.code; }).join(", ") + "]");
+        sec3.push("     - Topik & Metode : Tinjauan studi kasus gabungan & penilaian ulang kompetensi di formulir Penilaian.");
+        sec3.push("     - Peran Mentor   : " + ev.job.pic + ".");
+        sec3.push("     - Indikator Lulus: Seluruh kompetensi target mencapai skor >= 3,00.");
+      }
     }
     if (ev.c.internalTest === "Belum Tes") {
-      sec3.push("   • Jadwal Tambahan: Daftarkan " + ev.c.code + " ke batch Tes Internal Holding berikutnya sebelum evaluasi akhir masa pembinaan.");
+      sec3.push("   • Jadwal Tambahan [FT-8]: Daftarkan " + ev.c.code + " ke batch Tes Internal Holding berikutnya sebelum evaluasi akhir masa pembinaan.");
     } else if (ev.c.internalTest === "Tidak Lulus") {
-      sec3.push("   • Jadwal Tambahan: Fokus pembinaan fondasi minimal 1 semester sebelum mempertimbangkan ulang Tes Internal Holding.");
+      sec3.push("   • Jadwal Tambahan [FT-8]: Fokus pembinaan fondasi minimal 1 semester sebelum mempertimbangkan ulang Tes Internal Holding.");
     }
 
     var sec4 = [
@@ -620,7 +681,7 @@
       "2. PEMERIKSAAN KONSISTENSI TEKS VS SKOR",
       sec2.join("\n"),
       "",
-      "3. DRAF RENCANA MENTORING & DIKLAT (IDP)",
+      "3. DRAF RENCANA MENTORING & DIKLAT (IDP — " + planWeeksLabel.toUpperCase() + ", [FT-7])",
       sec3.join("\n"),
       "",
       "4. REKOMENDASI LANGKAH MANUSIA & BATAS KEPUTUSAN",
