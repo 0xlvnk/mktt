@@ -100,33 +100,41 @@
       return;
     }
 
-    var allRaw = SIPETAX.getStore().candidates;
-    var activeEvals = allRaw.filter(function (c) { return !c.archived; }).map(function (c) { return E.evaluateCandidate(c); });
-    var archivedEvals = allRaw.filter(function (c) { return !!c.archived; }).map(function (c) { return E.evaluateCandidate(c); });
+    var activeEvals = SIPETAX.visibleCandidates(null, false).map(function (c) { return E.evaluateCandidate(c); });
+    var archivedEvals = SIPETAX.archivedCandidates().map(function (c) { return E.evaluateCandidate(c); });
 
     var total = activeEvals.length;
-    var completeCnt = activeEvals.filter(function (e) { return e.invalidCount === 0; }).length;
-    var completePct = total ? Math.round((completeCnt / total) * 100) : 0;
-    var readyCnt = activeEvals.filter(function (e) { return e.group === "READY"; }).length;
-    var devCnt = activeEvals.filter(function (e) { return e.group === "DEV"; }).length;
+    // KPI-1 (Tabel 4.5): Lengkap 3 penilai & terverifikasi HR DAN terkalibrasi (tidak dalam status Perlu Kalibrasi)
+    var inputCompleteCnt = activeEvals.filter(function (e) { return e.invalidCount === 0; }).length;
+    var calibratedCompleteCnt = activeEvals.filter(function (e) { return e.invalidCount === 0 && e.calAlerts.length === 0; }).length;
+    var kpi1Pct = total ? Math.round((calibratedCompleteCnt / total) * 100) : 0;
+
+    var readyCnt = activeEvals.filter(function (e) { return e.statusCode === "READY_NOW"; }).length;
+    var ready612Cnt = activeEvals.filter(function (e) { return e.statusCode === "READY_6_12"; }).length;
+    var mentCnt = activeEvals.filter(function (e) { return e.statusCode === "GATE_BLOCKED"; }).length;
     var holdCnt = activeEvals.filter(function (e) { return e.group === "HOLD"; }).length;
     var lowCnt = activeEvals.filter(function (e) { return e.group === "LOW"; }).length;
     var anomCnt = activeEvals.filter(function (e) { return e.calAlerts.length > 0; }).length;
 
+    // KPI-3 (Tabel 4.5): Hanya menghitung kandidat berstatus "Siap Promosi" atau "Siap 6-12 Bln"
+    // TIDAK memasukkan "Perlu Mentoring" yang gagal gerbang lintas bidang (seperti KND-005).
     var countBy = function (jobId, pred) { return activeEvals.filter(function (e) { return e.c.targetJob === jobId && pred(e); }).length; };
-    var netR = countBy("NET", function (e) { return e.group === "READY"; });
-    var netD = countBy("NET", function (e) { return e.group === "DEV"; });
+    var netR = countBy("NET", function (e) { return e.statusCode === "READY_NOW"; });
+    var net612 = countBy("NET", function (e) { return e.statusCode === "READY_6_12"; });
+    var netMent = countBy("NET", function (e) { return e.statusCode === "GATE_BLOCKED"; });
     var netH = countBy("NET", function (e) { return e.group === "HOLD" || e.group === "LOW"; });
-    var netPipe = netR + netD;
+    var netPipe = netR + net612;
 
-    var salR = countBy("SALES", function (e) { return e.group === "READY"; });
-    var salD = countBy("SALES", function (e) { return e.group === "DEV"; });
+    var salR = countBy("SALES", function (e) { return e.statusCode === "READY_NOW"; });
+    var sal612 = countBy("SALES", function (e) { return e.statusCode === "READY_6_12"; });
+    var salMent = countBy("SALES", function (e) { return e.statusCode === "GATE_BLOCKED"; });
     var salH = countBy("SALES", function (e) { return e.group === "HOLD" || e.group === "LOW"; });
-    var salPipe = salR + salD;
+    var salPipe = salR + sal612;
     var jobsMet = (netPipe >= 2 ? 1 : 0) + (salPipe >= 2 ? 1 : 0);
+    var kpi3Pct = Math.round((jobsMet / 2) * 100);
 
-    var openTickets = SIPETAX.getStore().bandings.filter(function (b) { return b.status !== "Selesai Disepakati"; }).length;
-    var draftsCnt = SIPETAX.getStore().verifiedDrafts.length;
+    var openTickets = SIPETAX.visibleBandings().filter(function (b) { return b.status !== "Selesai Disepakati"; }).length;
+    var draftsCnt = SIPETAX.visibleDrafts().length;
     var canDecide = SIPETAX.canApproveDecision();
 
     var distItems = [
@@ -153,22 +161,24 @@
 
     var logs = SIPETAX.getStore().auditLog || [];
 
-    function jobStackRow(title, r, d, h) {
-      var sum = Math.max(1, r + d + h);
-      var pipe = r + d;
+    function jobStackRow(title, r, r612, ment, h) {
+      var sum = Math.max(1, r + r612 + ment + h);
+      var pipe = r + r612;
       return "<div class='soft-box' style='padding:12px 14px;'>" +
         "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;'>" +
           "<strong style='font-size:13px;'>" + title + "</strong>" +
-          "<span class='tag " + (pipe >= 2 ? "tag-green" : "tag-amber") + "'>Kader " + pipe + " / 2</span>" +
+          "<span class='tag " + (pipe >= 2 ? "tag-green" : "tag-amber") + "'>Kader Siap " + pipe + " / 2</span>" +
         "</div>" +
         "<div class='seg-bar lg' style='height:22px;border-radius:7px;'>" +
           (r ? "<div class='seg-slice' style='width:" + (r / sum * 100) + "%;background:#16A34A;'>" + r + "</div>" : "") +
-          (d ? "<div class='seg-slice' style='width:" + (d / sum * 100) + "%;background:#D97706;'>" + d + "</div>" : "") +
+          (r612 ? "<div class='seg-slice' style='width:" + (r612 / sum * 100) + "%;background:#2563EB;'>" + r612 + "</div>" : "") +
+          (ment ? "<div class='seg-slice' style='width:" + (ment / sum * 100) + "%;background:#D97706;'>" + ment + "</div>" : "") +
           (h ? "<div class='seg-slice' style='width:" + (h / sum * 100) + "%;background:#94A3B8;'>" + h + "</div>" : "") +
         "</div>" +
-        "<div style='display:flex;gap:12px;margin-top:7px;font-size:11px;color:var(--muted);'>" +
+        "<div style='display:flex;gap:10px;flex-wrap:wrap;margin-top:7px;font-size:11px;color:var(--muted);'>" +
           "<span><strong style='color:#16A34A;'>" + r + "</strong> Siap</span>" +
-          "<span><strong style='color:#D97706;'>" + d + "</strong> Pembinaan</span>" +
+          "<span><strong style='color:#2563EB;'>" + r612 + "</strong> 6-12 Bln</span>" +
+          "<span><strong style='color:#D97706;'>" + ment + "</strong> Mentoring (tunda)</span>" +
           "<span><strong style='color:#64748B;'>" + h + "</strong> Kalibrasi/Belum</span>" +
         "</div>" +
       "</div>";
@@ -226,23 +236,24 @@
     var pipeSum = Math.max(1, total);
 
     root.innerHTML =
-      "<section class='kpi-grid tabular'>" +
+      "<section class='kpi-grid tabular' style='margin-bottom:10px;'>" +
         "<div class='kpi-card'>" +
           "<div class='kpi-top'>" +
-            "<div><div class='kpi-lbl'>KPI-1 &middot; Kelengkapan</div><div class='kpi-val' style='color:var(--teal);'>" + completePct + "%</div></div>" +
-            miniDonut(completePct, "#0F5C6E") +
+            "<div><div class='kpi-lbl'>KPI-1 &middot; Kelengkapan Asesmen</div><div class='kpi-val' style='color:var(--teal);'>" + kpi1Pct + "%</div></div>" +
+            miniDonut(kpi1Pct, "#0F5C6E") +
           "</div>" +
-          "<div class='kpi-sub'>" + completeCnt + "/" + total + " aktif &middot; " + archivedEvals.length + " arsip</div>" +
+          "<div class='kpi-sub'>" + calibratedCompleteCnt + "/" + total + " terkalibrasi &middot; " + inputCompleteCnt + "/" + total + " lengkap input" + (archivedEvals.length ? " &middot; " + archivedEvals.length + " arsip" : "") + "</div>" +
         "</div>" +
 
         "<div class='kpi-card'>" +
           "<div class='kpi-top'>" +
-            "<div><div class='kpi-lbl'>Siap Promosi</div><div class='kpi-val' style='color:var(--green);'>" + readyCnt + "</div></div>" +
+            "<div><div class='kpi-lbl'>Operasional &middot; Siap Promosi</div><div class='kpi-val' style='color:var(--green);'>" + readyCnt + "</div></div>" +
             "<span class='ico-badge ib-green'><svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polygon points='12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2'/></svg></span>" +
           "</div>" +
           "<div class='seg-bar'>" +
             "<div class='seg-slice' style='width:" + (readyCnt / pipeSum * 100) + "%;background:#16A34A;'></div>" +
-            "<div class='seg-slice' style='width:" + (devCnt / pipeSum * 100) + "%;background:#D97706;'></div>" +
+            "<div class='seg-slice' style='width:" + (ready612Cnt / pipeSum * 100) + "%;background:#2563EB;'></div>" +
+            "<div class='seg-slice' style='width:" + (mentCnt / pipeSum * 100) + "%;background:#D97706;'></div>" +
             "<div class='seg-slice' style='width:" + (holdCnt / pipeSum * 100) + "%;background:#DC2626;'></div>" +
             "<div class='seg-slice' style='width:" + (lowCnt / pipeSum * 100) + "%;background:#94A3B8;'></div>" +
           "</div>" +
@@ -250,7 +261,7 @@
 
         "<div class='kpi-card'>" +
           "<div class='kpi-top'>" +
-            "<div><div class='kpi-lbl'>KPI-3 &middot; Kader Kritis</div><div class='kpi-val' style='color:var(--blue);'>" + jobsMet + " / 2</div></div>" +
+            "<div><div class='kpi-lbl'>KPI-3 &middot; Kesiapan Suksesor</div><div class='kpi-val' style='color:" + (jobsMet === 2 ? "var(--green)" : "var(--blue)") + ";'>" + jobsMet + " / 2 <span style='font-size:14px;font-weight:700;color:var(--muted);'>(" + kpi3Pct + "%)</span></div></div>" +
             "<span class='ico-badge ib-blue'><svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><line x1='19' y1='8' x2='19' y2='14'/><line x1='22' y1='11' x2='16' y2='11'/></svg></span>" +
           "</div>" +
           "<div style='display:flex;gap:8px;font-size:11px;font-weight:700;'>" +
@@ -261,12 +272,15 @@
 
         "<div class='kpi-card'>" +
           "<div class='kpi-top'>" +
-            "<div><div class='kpi-lbl'>Tiket &amp; Anomali</div><div class='kpi-val' style='color:" + (openTickets || anomCnt ? "var(--red)" : "var(--green)") + ";'>" + openTickets + "</div></div>" +
+            "<div><div class='kpi-lbl'>Operasional &middot; Tiket &amp; Anomali</div><div class='kpi-val' style='color:" + (openTickets || anomCnt ? "var(--red)" : "var(--green)") + ";'>" + openTickets + "</div></div>" +
             "<span class='ico-badge " + (openTickets || anomCnt ? "ib-red" : "ib-green") + "'><svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='12' cy='12' r='10'/><line x1='12' y1='8' x2='12' y2='12'/><line x1='12' y1='16' x2='12.01' y2='16'/></svg></span>" +
           "</div>" +
           "<div class='kpi-sub'>" + anomCnt + " anomali &ge;2 &middot; " + draftsCnt + " draf AI</div>" +
         "</div>" +
       "</section>" +
+      "<div style='font-size:11.5px;color:var(--muted);margin-bottom:16px;padding:0 2px;'>" +
+        "Ringkasan atas menampilkan <strong>2 KPI otomatis sistem</strong> (KPI-1 &amp; KPI-3: kader berstatus <em>Siap Promosi</em> atau <em>Siap 6-12 Bln</em>) serta <strong>2 metrik operasional</strong>. KPI-2 (kecepatan siklus) dan KPI-4 (survei transparansi) diukur per siklus dari Log Audit &amp; survei anonim (Tabel 4.5)." +
+      "</div>" +
 
       "<div class='two-eq' style='margin-bottom:18px;align-items:stretch;'>" +
         "<section class='card card-pad' style='display:flex;flex-direction:column;'>" +
@@ -285,10 +299,10 @@
         "</section>" +
 
         "<section class='card card-pad'>" +
-          "<div class='card-head'><h2 class='sec-title'>Kader per Jabatan Kritis</h2><span class='tag tag-teal'>Target &ge; 2</span></div>" +
+          "<div class='card-head'><h2 class='sec-title'>Kader per Jabatan Kritis</h2><span class='tag tag-teal'>Target &ge; 2 (Siap / 6-12 Bln)</span></div>" +
           "<div style='display:flex;flex-direction:column;gap:12px;'>" +
-            jobStackRow("Network &amp; Cyber (NET)", netR, netD, netH) +
-            jobStackRow("Account / Billing (SALES)", salR, salD, salH) +
+            jobStackRow("Network &amp; Cyber (NET)", netR, net612, netMent, netH) +
+            jobStackRow("Account / Billing (SALES)", salR, sal612, salMent, salH) +
           "</div>" +
         "</section>" +
       "</div>" +

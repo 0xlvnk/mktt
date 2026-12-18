@@ -41,7 +41,7 @@
     if (!pool.length) { draft = null; return; }
     var qNew = SIPETAX.getQueryParam("new");
     var qCode = SIPETAX.getQueryParam("code");
-    if (qNew === "1" && SIPETAX.canEditScores()) {
+    if (qNew === "1" && SIPETAX.canCreateCandidate()) {
       startNewCandidate(true);
       return;
     }

@@ -19,208 +19,209 @@
         </span>
         <h1 class="page-title">Rubrik Penilaian</h1>
       </div>
-      <button class="btn btn-sm no-print" onclick="window.print()">Cetak</button>
-    </section>
-
-    <!-- 1. Stepped Visual Scale 1-4 -->
-    <div id="scaleGrid" class="scale-grid"></div>
-
-    <!-- 2. Competency Cards + Visual Weight Bar -->
-    <section class="card card-pad" style="margin-bottom:18px;">
-      <div class="card-head">
-        <div class="title-with-ico">
-          <span class="ico-badge ib-blue">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          </span>
-          <h2 class="sec-title">Standar Kompetensi</h2>
+      <div class="no-print" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="seg-tabs" role="tablist" aria-label="Bagian rubrik penilaian">
+          <button id="tabBtnComp" class="seg-tab active" role="tab" aria-selected="true" onclick="setSection('comp')">Kompetensi &amp; BARS</button>
+          <button id="tabBtnRule" class="seg-tab" role="tab" aria-selected="false" onclick="setSection('rule')">Rumus &amp; Bobot</button>
+          <button id="tabBtnStat" class="seg-tab" role="tab" aria-selected="false" onclick="setSection('stat')">Status Kesiapan</button>
         </div>
-        <div class="seg-tabs no-print">
-          <button id="rBtnNet" class="seg-tab active" onclick="setJob('NET')">Jaringan &amp; Siber</button>
-          <button id="rBtnSales" class="seg-tab" onclick="setJob('SALES')">Relasi Bank</button>
-        </div>
+        <button class="btn btn-sm" onclick="window.print()">Cetak</button>
       </div>
-      <div id="rubricContent"></div>
     </section>
 
-    <!-- 3. Rater Weights + Formulas (visually balanced!) -->
-    <div class="two-eq" style="margin-bottom:18px;">
-      <section class="card card-pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;height:100%;">
-        <div>
-          <div class="card-head">
-            <div class="title-with-ico">
-              <span class="ico-badge ib-green">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              </span>
-              <h2 class="sec-title">Bobot 3 Penilai</h2>
-            </div>
-            <span class="tag tag-muted">Input bulat 1–4</span>
-          </div>
+    <!-- TAB 1: KOMPETENSI & BARS -->
+    <div id="panelComp" class="rubrik-panel">
+      <div id="scaleStrip" class="rubrik-scale-strip"></div>
 
-          <div class="seg-bar lg" style="margin-bottom:16px;">
-            <div class="seg-slice" style="width:45%;background:#0F5C6E;">Manajer 45%</div>
-            <div class="seg-slice" style="width:35%;background:#2563EB;">Atasan+1 35%</div>
-            <div class="seg-slice" style="width:20%;background:#0D9488;">Rekan 20%</div>
+      <section class="card card-pad">
+        <div class="card-head" style="margin-bottom:4px;">
+          <div class="seg-tabs no-print">
+            <button id="rBtnNet" class="seg-tab active" onclick="setJob('NET')">Jaringan &amp; Siber (NET)</button>
+            <button id="rBtnSales" class="seg-tab" onclick="setJob('SALES')">Relasi Bank (SALES)</button>
           </div>
-
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <div class="soft-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <span style="width:10px;height:10px;border-radius:3px;background:#0F5C6E;flex-shrink:0;"></span>
-                <div><strong style="font-size:13px;">Manajer Unit</strong><div style="font-size:11px;color:var(--muted);">Atasan langsung</div></div>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="tag tag-teal">Kolom Manajer</span>
-                <strong class="tabular" style="font-size:15px;width:36px;text-align:right;">45%</strong>
-              </div>
-            </div>
-            <div class="soft-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <span style="width:10px;height:10px;border-radius:3px;background:#2563EB;flex-shrink:0;"></span>
-                <div><strong style="font-size:13px;">Atasan +1</strong><div style="font-size:11px;color:var(--muted);">Satu level di atas</div></div>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="tag tag-blue">Kolom Atasan+1</span>
-                <strong class="tabular" style="font-size:15px;width:36px;text-align:right;">35%</strong>
-              </div>
-            </div>
-            <div class="soft-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <span style="width:10px;height:10px;border-radius:3px;background:#0D9488;flex-shrink:0;"></span>
-                <div><strong style="font-size:13px;">Rekan Kerja</strong><div style="font-size:11px;color:var(--muted);">Wawancara HR</div></div>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="tag tag-green">Input Tim HR</span>
-                <strong class="tabular" style="font-size:15px;width:36px;text-align:right;">20%</strong>
-              </div>
-            </div>
-          </div>
+          <a class="plain-link no-print" href="kalibrasi.html">Buka Jalur Banding (SLA 5 hari kerja)</a>
         </div>
 
-        <div>
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:6px;">Zona 9-Box (Sumbu X &amp; Y)</div>
-          <div class="zone-bar">
-            <div style="background:#FEE2E2;color:#991B1B;">Rendah &middot; 1,00–2,49</div>
-            <div style="background:#FEF3C7;color:#92400E;">Sedang &middot; 2,50–3,24</div>
-            <div style="background:#DCFCE7;color:#166534;">Tinggi &middot; 3,25–4,00</div>
-          </div>
-        </div>
-      </section>
+        <div id="jobMetaBar" class="job-meta-bar"></div>
+        <div id="weightBar" class="seg-bar lg"></div>
 
-      <section class="card card-pad" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;height:100%;">
-        <div>
-          <div class="card-head">
-            <div class="title-with-ico">
-              <span class="ico-badge ib-indigo">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-              </span>
-              <h2 class="sec-title">Rumus &amp; Ambang</h2>
-            </div>
-            <span class="tag tag-indigo">Non-AI</span>
-          </div>
-
-          <div class="formula-grid">
-            <div class="formula-tile">
-              <div class="ft-lbl">Kinerja (X)</div>
-              <div class="ft-eq">0,50&middot;S1 + 0,50&middot;S2</div>
-            </div>
-            <div class="formula-tile">
-              <div class="ft-lbl">Kompetensi (Ci)</div>
-              <div class="ft-eq">0,45M + 0,35A + 0,20R</div>
-            </div>
-            <div class="formula-tile">
-              <div class="ft-lbl">Potensi (Y)</div>
-              <div class="ft-eq">35/25/20/20% &middot; C1–C4</div>
-            </div>
-            <div class="formula-tile">
-              <div class="ft-lbl">Kesiapan (%)</div>
-              <div class="ft-eq">ROUND((X + Y) / 8)</div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);margin-bottom:8px;">3 Aturan Pengecualian</div>
-          <div style="display:flex;flex-direction:column;gap:7px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-radius:8px;background:var(--red-soft);border:1px solid #FECACA;font-size:12px;">
-              <strong>1. Data Kosong / Invalid</strong>
-              <span class="tag tag-red">Tunda &middot; 0%</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-radius:8px;background:var(--red-soft);border:1px solid #FECACA;font-size:12px;">
-              <strong>2. Selisih Penilai &ge; 2</strong>
-              <span class="tag tag-red">Kalibrasi &middot; cap 60%</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-radius:8px;background:var(--amber-soft);border:1px solid #FDE68A;font-size:12px;">
-              <strong>3. Lintas Bidang &amp; C1 &lt; 3,00</strong>
-              <span class="tag tag-amber">Mentoring &middot; cap 70%</span>
-            </div>
-          </div>
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--muted);padding-top:8px;border-top:1px solid var(--border);">
-          <span>Cap tes:</span>
-          <span class="tag tag-blue">Belum Tes &le; 75%</span>
-          <span class="tag tag-muted">Tidak Lulus &le; 55%</span>
-          <a class="tag tag-amber no-print" href="kalibrasi.html" style="margin-left:auto;text-decoration:none;">Jalur banding &middot; SLA 5 HK &rarr;</a>
+        <div class="rubrik-md">
+          <div id="compNav" class="comp-nav" aria-label="Daftar kompetensi"></div>
+          <div id="compDetail" class="comp-detail"></div>
         </div>
       </section>
     </div>
 
-    <!-- 4. Status Cards 3x2 -->
-    <section class="card card-pad">
-      <div class="card-head">
-        <div class="title-with-ico">
-          <span class="ico-badge ib-slate">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-          </span>
-          <h2 class="sec-title">Padanan Status</h2>
-        </div>
-        <span class="tag tag-muted">Web &harr; Bab III</span>
+    <!-- TAB 2: RUMUS, SKALA LENGKAP, & BOBOT PENILAI -->
+    <div id="panelRule" class="rubrik-panel hidden">
+      <div class="rubrik-print-title">2. Rumus Perhitungan, Skala 1–4, dan Bobot Penilai</div>
+      <div class="two-eq">
+        <section class="card card-pad" style="display:flex;flex-direction:column;gap:18px;">
+          <div>
+            <div class="card-head" style="margin-bottom:10px;">
+              <h2 class="sec-title">Bobot 3 Penilai</h2>
+              <span style="font-size:12px;color:var(--muted);">Input skor bulat 1–4</span>
+            </div>
+            <div class="seg-bar lg" style="margin-bottom:12px;">
+              <div class="seg-slice" style="width:45%;background:#0F5C6E;">Manajer 45%</div>
+              <div class="seg-slice" style="width:35%;background:#2563EB;">Atasan+1 35%</div>
+              <div class="seg-slice" style="width:20%;background:#0D9488;">Rekan 20%</div>
+            </div>
+            <div class="formula-list">
+              <div class="formula-row">
+                <div><div class="fr-name">Manajer Unit</div><div class="fr-desc">Atasan langsung kandidat</div></div>
+                <strong class="tabular" style="font-size:13.5px;">45%</strong>
+              </div>
+              <div class="formula-row">
+                <div><div class="fr-name">Atasan +1</div><div class="fr-desc">Satu tingkat di atas manajer</div></div>
+                <strong class="tabular" style="font-size:13.5px;">35%</strong>
+              </div>
+              <div class="formula-row">
+                <div><div class="fr-name">Rekan Kerja</div><div class="fr-desc">Hasil wawancara oleh Tim HR</div></div>
+                <strong class="tabular" style="font-size:13.5px;">20%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="cd-sec-lbl">Arti Skala Penilaian 1–4</div>
+            <div id="scaleFullList" class="cd-bars"></div>
+          </div>
+
+          <div>
+            <div class="cd-sec-lbl">Batas Zona 9-Box (Sumbu Kinerja X &amp; Potensi Y)</div>
+            <div class="zone-bar">
+              <div style="background:#FEE2E2;color:#991B1B;">Rendah (1,00–2,49)</div>
+              <div style="background:#FEF3C7;color:#92400E;">Sedang (2,50–3,24)</div>
+              <div style="background:#DCFCE7;color:#166534;">Tinggi (3,25–4,00)</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card card-pad" style="display:flex;flex-direction:column;gap:18px;">
+          <div>
+            <div class="card-head" style="margin-bottom:10px;">
+              <h2 class="sec-title">Rumus Perhitungan</h2>
+              <span style="font-size:12px;color:var(--muted);">Aturan baku sistem</span>
+            </div>
+            <div class="formula-list">
+              <div class="formula-row">
+                <div>
+                  <div class="fr-name">Skor Kinerja (X)</div>
+                  <div class="fr-desc">Rata-rata KPI Semester 1 &amp; 2 (skala desimal 1,00–4,00)</div>
+                </div>
+                <span class="fr-eq">0,50&middot;S1 + 0,50&middot;S2</span>
+              </div>
+              <div class="formula-row">
+                <div>
+                  <div class="fr-name">Skor per Kompetensi (Ci)</div>
+                  <div class="fr-desc">Gabungan skor bulat 1–4 dari 3 penilai</div>
+                </div>
+                <span class="fr-eq">0,45M + 0,35A + 0,20R</span>
+              </div>
+              <div class="formula-row">
+                <div>
+                  <div class="fr-name">Skor Potensi &amp; Kesiapan (Y)</div>
+                  <div class="fr-desc">Rata-rata tertimbang 4 kompetensi jabatan target</div>
+                </div>
+                <span class="fr-eq">35%C1 + 25%C2 + 20%C3 + 20%C4</span>
+              </div>
+              <div class="formula-row">
+                <div>
+                  <div class="fr-name">Indeks Kesiapan (%)</div>
+                  <div class="fr-desc">Persentase kesiapan sebelum batas atas status (cap)</div>
+                </div>
+                <span class="fr-eq">ROUND(((X + Y) / 8) &times; 100)</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="cd-sec-lbl">3 Aturan Pengecualian Otomatis</div>
+            <div class="exc-list">
+              <div class="exc-row">
+                <div><strong>1. Data Kosong / Belum Verifikasi HR</strong><div style="font-size:11.5px;color:var(--muted);">Kolom wajib belum lengkap atau di luar rentang 1–4</div></div>
+                <span class="exc-res is-red">Ditahan 0%</span>
+              </div>
+              <div class="exc-row">
+                <div><strong>2. Selisih Penilai &ge; 2 Tingkat</strong><div style="font-size:11.5px;color:var(--muted);">Membuka tiket rapat penyamaan pendapat (kalibrasi)</div></div>
+                <span class="exc-res is-red">Maks. 60%</span>
+              </div>
+              <div class="exc-row">
+                <div><strong>3. Pindah Bidang &amp; Gerbang C1 &lt; 3,00</strong><div style="font-size:11.5px;color:var(--muted);">Promosi ditahan sampai lulus mentoring gerbang</div></div>
+                <span class="exc-res is-amber">Maks. 70%</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--ink-2);padding-top:12px;border-top:1px solid var(--border);">
+            <span>Batas atas tes internal: <strong>Belum Tes &le; 75%</strong> &middot; <strong>Tidak Lulus &le; 55%</strong></span>
+            <a class="plain-link no-print" href="kalibrasi.html">Buka Jalur Banding (SLA 5 hari kerja)</a>
+          </div>
+        </section>
       </div>
-      <div class="status-grid">
-        <div class="status-tile" style="--st-c:#16A34A;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span class="st st-ok"><i></i>Siap Promosi</span>
-            <span class="tag tag-green">Ready Now</span>
-          </div>
-          <div class="mono" style="font-size:11px;color:var(--muted);">X,Y &ge; 3,25 &middot; C1 &ge; 3,00 &middot; Ci &ge; 2,75 &middot; Lulus</div>
+    </div>
+
+    <!-- TAB 3: ARTI 6 STATUS KESIAPAN (TABEL BERSIH TANPA PILL WARNA-WARNI) -->
+    <div id="panelStat" class="rubrik-panel hidden">
+      <div class="rubrik-print-title">3. Arti 6 Status Kesiapan dan Syarat Penetapan</div>
+      <section class="card card-pad">
+        <div class="card-head" style="margin-bottom:12px;">
+          <h2 class="sec-title">Arti 6 Status Kesiapan &amp; Syarat Penetapan</h2>
+          <span style="font-size:12px;color:var(--muted);">Acuan penetapan status pada Bab III</span>
         </div>
-        <div class="status-tile" style="--st-c:#2563EB;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span class="st st-info"><i></i>Siap 6-12 Bln</span>
-            <span class="tag tag-blue">Ready 6–12m</span>
-          </div>
-          <div class="mono" style="font-size:11px;color:var(--muted);">X,Y &ge; 2,75 &middot; 0 anomali &middot; Tes &ne; Gagal</div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th style="width:19%;">Status Kesiapan</th>
+                <th style="width:17%;">Kategori</th>
+                <th>Syarat Penetapan</th>
+                <th style="width:17%;">Batas Kesiapan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="st-clean"><span class="st-clean-bar" style="background:#16A34A;"></span>Siap Promosi</span></td>
+                <td>Suksesor Utama</td>
+                <td>Kinerja (X) dan Potensi (Y) minimal 3,25; kompetensi gerbang C1 minimal 3,00; semua kompetensi minimal 2,75; serta lulus tes internal.</td>
+                <td><strong>Penuh (tanpa batas)</strong></td>
+              </tr>
+              <tr>
+                <td><span class="st-clean"><span class="st-clean-bar" style="background:#2563EB;"></span>Siap 6–12 Bln</span></td>
+                <td>Kader Berkembang</td>
+                <td>Kinerja (X) dan Potensi (Y) minimal 2,75; tidak ada selisih ekstrem antarpenilai; tidak tertahan gerbang lintas bidang; dan tidak gagal tes internal.</td>
+                <td>Penuh / &le; 75% jika belum tes</td>
+              </tr>
+              <tr>
+                <td><span class="st-clean"><span class="st-clean-bar" style="background:#D97706;"></span>Perlu Mentoring</span></td>
+                <td>Tertahan Gerbang</td>
+                <td>Kandidat lintas bidang dengan X dan Y minimal 2,75, namun skor kompetensi gerbang (N1 atau S1) masih di bawah 3,00.</td>
+                <td><strong>Maks. 70%</strong></td>
+              </tr>
+              <tr>
+                <td><span class="st-clean"><span class="st-clean-bar" style="background:#DC2626;"></span>Perlu Kalibrasi</span></td>
+                <td>Tertahan Anomali</td>
+                <td>Selisih skor tertinggi dan terendah antarpenilai mencapai 2 tingkat atau lebih pada minimal satu kompetensi. Wajib rapat penyamaan pendapat.</td>
+                <td><strong>Maks. 60%</strong></td>
+              </tr>
+              <tr>
+                <td><span class="st-clean"><span class="st-clean-bar" style="background:#991B1B;"></span>Data Belum Lengkap</span></td>
+                <td>Tertahan Validasi</td>
+                <td>Terdapat kolom KPI atau skor wajib yang masih kosong, angka di luar rentang 1–4, atau verifikasi KPI oleh HR belum berstatus Ya.</td>
+                <td><strong>Ditahan 0%</strong></td>
+              </tr>
+              <tr>
+                <td><span class="st-clean"><span class="st-clean-bar" style="background:#64748B;"></span>Belum Siap</span></td>
+                <td>Pembinaan Dasar</td>
+                <td>Skor Kinerja (X) atau Potensi (Y) masih di bawah 2,75, atau kandidat dinyatakan Tidak Lulus pada tes internal.</td>
+                <td><strong>Maks. 55%</strong> (jika gagal tes)</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div class="status-tile" style="--st-c:#D97706;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span class="st st-warn"><i></i>Perlu Mentoring</span>
-            <span class="tag tag-amber">Gate Hold</span>
-          </div>
-          <div class="mono" style="font-size:11px;color:var(--muted);">Lintas bidang &middot; C1 &lt; 3,00 &middot; X,Y &ge; 2,75</div>
-        </div>
-        <div class="status-tile" style="--st-c:#DC2626;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span class="st st-err"><i></i>Perlu Kalibrasi</span>
-            <span class="tag tag-red">Calibration</span>
-          </div>
-          <div class="mono" style="font-size:11px;color:var(--muted);">Max &minus; Min penilai &ge; 2 tingkat</div>
-        </div>
-        <div class="status-tile" style="--st-c:#991B1B;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span class="st st-err"><i></i>Data Belum Lengkap</span>
-            <span class="tag tag-red">Incomplete</span>
-          </div>
-          <div class="mono" style="font-size:11px;color:var(--muted);">Kolom wajib kosong / HR belum verifikasi</div>
-        </div>
-        <div class="status-tile" style="--st-c:#64748B;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span class="st st-muted"><i></i>Belum Siap</span>
-            <span class="tag tag-muted">Not Ready</span>
-          </div>
-          <div class="mono" style="font-size:11px;color:var(--muted);">X/Y &lt; 2,75 atau Tidak Lulus Tes</div>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
   <div id="siteFooter"></div>
@@ -232,86 +233,117 @@
 <script>
 (function () {
   var E = SIPETAX.E;
-  var scaleColors = { 1: "#DC2626", 2: "#D97706", 3: "#0F5C6E", 4: "#15803D" };
-  var scaleTags = { 1: "tag-red", 2: "tag-amber", 3: "tag-teal", 4: "tag-green" };
   var barColors = ["#0F5C6E", "#1D4ED8", "#0D9488", "#4338CA"];
+  var currentJob = "NET";
+  var currentCompIdx = 0;
 
-  document.getElementById("scaleGrid").innerHTML = E.SCALE_DESC.map(function (s) {
-    var col = scaleColors[s.n];
-    var bars = [1, 2, 3, 4].map(function (b) {
-      return "<span class='" + (b <= s.n ? "on" : "") + "'></span>";
-    }).join("");
-    return "<div class='scale-card" + (s.target ? " is-target" : "") + "' style='--sc-color:" + col + ";--m-color:" + col + ";'>" +
+  // Compact 1-row neutral Skala 1-4 strip (Tab 1)
+  document.getElementById("scaleStrip").innerHTML = E.SCALE_DESC.map(function (s) {
+    return "<div class='rs-chip" + (s.target ? " is-target" : "") + "'>" +
+      "<span class='rs-num'>" + s.n + "</span>" +
       "<div>" +
-        "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;'>" +
-          "<span style='width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;background:" + col + ";color:#FFFFFF;'>" + s.n + "</span>" +
-          "<div class='level-meter' aria-hidden='true'>" + bars + "</div>" +
-        "</div>" +
-        "<div style='font-size:14.5px;font-weight:800;color:var(--ink);'>" + E.esc(s.title) + "</div>" +
-        "<div style='font-size:11px;font-weight:600;color:var(--muted);margin-bottom:8px;'>" + E.esc(s.en) + "</div>" +
-        "<p style='font-size:12px;color:var(--ink-2);line-height:1.5;'>" + E.esc(s.desc) + "</p>" +
+        "<div class='rs-title'>" + E.esc(s.title) + "</div>" +
+        "<div class='rs-note'>" + E.esc(s.note) + "</div>" +
       "</div>" +
-      "<div><span class='tag " + scaleTags[s.n] + "'>" + E.esc(s.note) + "</span></div>" +
     "</div>";
   }).join("");
 
+  // Full Skala 1-4 list (Tab 2)
+  document.getElementById("scaleFullList").innerHTML = E.SCALE_DESC.map(function (s) {
+    return "<div class='cd-bar-row" + (s.target ? " is-target" : "") + "'>" +
+      "<span class='cd-score-n'>" + s.n + "</span>" +
+      "<div><strong>" + E.esc(s.title) + "</strong> <span style='color:var(--muted);font-size:11.5px;'>(" + E.esc(s.note) + ")</span><div style='margin-top:2px;'>" + E.esc(s.desc) + "</div></div>" +
+    "</div>";
+  }).join("");
+
+  window.setSection = function (sec) {
+    var map = { comp: ["tabBtnComp", "panelComp"], rule: ["tabBtnRule", "panelRule"], stat: ["tabBtnStat", "panelStat"] };
+    Object.keys(map).forEach(function (k) {
+      var active = (k === sec);
+      var btn = document.getElementById(map[k][0]);
+      var pnl = document.getElementById(map[k][1]);
+      if (btn) {
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      }
+      if (pnl) pnl.classList.toggle("hidden", !active);
+    });
+  };
+
+  function renderDetail() {
+    var job = E.JOBS[currentJob];
+    var c = job.competencies[currentCompIdx] || job.competencies[0];
+    var pct = Math.round(c.weight * 100);
+
+    document.getElementById("compNav").innerHTML = job.competencies.map(function (item, idx) {
+      var ipct = Math.round(item.weight * 100);
+      var isAct = idx === currentCompIdx;
+      return "<button type='button' class='comp-nav-btn" + (isAct ? " active" : "") + "' onclick='setComp(" + idx + ")'>" +
+        "<div class='comp-nav-left'>" +
+          "<span class='comp-code-txt mono'>" + item.code + "</span>" +
+          "<div>" +
+            "<div class='comp-nav-name'>" + E.esc(item.short) + "</div>" +
+            "<div class='comp-nav-sub'>" + (item.gate ? "Gerbang Wajib &ge; 3,00" : "Target &ge; 3,00") + " &middot; " + E.esc(item.weeks) + "</div>" +
+          "</div>" +
+        "</div>" +
+        "<span class='comp-nav-pct tabular'>" + ipct + "%</span>" +
+      "</button>";
+    }).join("");
+
+    var barsHtml = [1, 2, 3, 4].map(function (n) {
+      var txt = (c.bars && c.bars[n]) ? c.bars[n] : E.SCALE_DESC[n - 1].desc;
+      return "<div class='cd-bar-row" + (n === 3 ? " is-target" : "") + "'>" +
+        "<span class='cd-score-n'>" + n + "</span>" +
+        "<div>" + E.esc(txt) + (n === 3 ? " <strong style='color:var(--teal);'>(" + (c.gate ? "Ambang Gerbang" : "Target Standar") + ")</strong>" : "") + "</div>" +
+      "</div>";
+    }).join("");
+
+    document.getElementById("compDetail").innerHTML =
+      "<div class='cd-head'>" +
+        "<div class='cd-kicker'><strong>" + c.code + "</strong> &middot; " + (c.gate ? "Gerbang Wajib &ge; 3,00" : "Target Minimal &ge; 3,00") + " &middot; Bobot " + pct + "%</div>" +
+        "<div class='cd-title'>" + E.esc(c.full) + "</div>" +
+      "</div>" +
+      "<div>" +
+        "<div class='cd-sec-lbl'>Indikator Perilaku Teramati (BARS 1–4)</div>" +
+        "<div class='cd-bars'>" + barsHtml + "</div>" +
+      "</div>" +
+      "<div>" +
+        "<div class='cd-sec-lbl'>Program Mentoring &amp; Target Lulus</div>" +
+        "<div class='cd-mentor-box'>" +
+          "<div><strong>Program:</strong> " + E.esc(c.mentoring) + "</div>" +
+          "<div><strong>Peran Mentor &amp; Durasi:</strong> " + E.esc(c.mentorRole) + " (" + E.esc(c.weeks) + ")</div>" +
+          "<div><strong>Target Lulus:</strong> " + E.esc(c.kpiSuccess) + "</div>" +
+        "</div>" +
+      "</div>";
+  }
+
+  window.setComp = function (idx) {
+    currentCompIdx = idx;
+    renderDetail();
+  };
+
   window.setJob = function (j) {
+    currentJob = j;
+    currentCompIdx = 0;
     document.getElementById("rBtnNet").classList.toggle("active", j === "NET");
     document.getElementById("rBtnSales").classList.toggle("active", j === "SALES");
     var job = E.JOBS[j];
 
-    var segs = job.competencies.map(function (c, i) {
+    document.getElementById("jobMetaBar").innerHTML =
+      "<span class='job-meta-item'><span class='job-meta-lbl'>Unit:</span><span>" + E.esc(job.unit) + "</span></span>" +
+      "<span class='job-meta-item'><span class='job-meta-lbl'>KPI:</span><strong>" + E.esc(job.kpiLabel) + "</strong></span>" +
+      "<span class='job-meta-item'><span class='job-meta-lbl'>PIC:</span><span>" + E.esc(job.pic) + "</span></span>";
+
+    document.getElementById("weightBar").innerHTML = job.competencies.map(function (c, i) {
       var pct = Math.round(c.weight * 100);
-      return "<div class='seg-slice' style='width:" + pct + "%;background:" + barColors[i] + ";'>" + c.code + " &middot; " + pct + "%</div>";
+      return "<div class='seg-slice' style='width:" + pct + "%;background:" + barColors[i] + ";cursor:pointer;' onclick='setComp(" + i + ")'>" + c.code + " (" + pct + "%)</div>";
     }).join("");
 
-    var cards = job.competencies.map(function (c, i) {
-      var pct = Math.round(c.weight * 100);
-      var barsHtml = [1, 2, 3, 4].map(function (n) {
-        var txt = (c.bars && c.bars[n]) ? c.bars[n] : E.SCALE_DESC[n - 1].desc;
-        return "<div class='bars-row" + (n === 3 ? " is-target" : "") + "'>" +
-          "<span class='bars-num' style='background:" + scaleColors[n] + ";'>" + n + "</span>" +
-          "<span>" + E.esc(txt) + (n === 3 ? " <strong style='color:var(--teal);'>(" + (c.gate ? "Gerbang" : "Target") + ")</strong>" : "") + "</span>" +
-        "</div>";
-      }).join("");
-      return "<div class='comp-card" + (c.gate ? " is-gate" : "") + "'>" +
-        "<div>" +
-          "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;'>" +
-            "<div style='display:flex;align-items:center;gap:7px;'>" +
-              "<span class='mono' style='padding:3px 8px;border-radius:7px;font-size:12px;font-weight:800;background:" + barColors[i] + ";color:#FFFFFF;'>" + c.code + "</span>" +
-              (c.gate ? "<span class='tag tag-teal'>Gerbang Wajib &ge; 3,00</span>" : "<span class='tag tag-muted'>Target &ge; 3,00</span>") +
-            "</div>" +
-            "<strong class='tabular' style='font-size:16px;color:" + barColors[i] + ";'>" + pct + "%</strong>" +
-          "</div>" +
-          "<div style='font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.35;margin-bottom:8px;'>" + E.esc(c.full) + "</div>" +
-          "<div class='mini-bar'><div class='mini-bar-fill' style='width:" + pct + "%;background:" + barColors[i] + ";'></div></div>" +
-        "</div>" +
-        "<div class='comp-meta'>" +
-          "<div><strong>Mentoring:</strong> " + E.esc(c.mentoring) + "</div>" +
-          "<div style='display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;'>" +
-            "<span class='tag tag-muted'>" + E.esc(c.mentorRole) + "</span>" +
-            "<span class='tag tag-blue'>" + E.esc(c.weeks) + "</span>" +
-          "</div>" +
-          "<div style='color:var(--muted);'><strong>Target mentoring:</strong> " + E.esc(c.kpiSuccess) + "</div>" +
-          "<details class='bars-acc'>" +
-            "<summary>Indikator perilaku 1–4</summary>" +
-            "<div class='bars-list'>" + barsHtml + "</div>" +
-          "</details>" +
-        "</div>" +
-      "</div>";
-    }).join("");
-
-    document.getElementById("rubricContent").innerHTML =
-      "<div style='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;font-size:12px;'>" +
-        "<span class='tag tag-muted'>" + E.esc(job.unit) + "</span>" +
-        "<span class='tag tag-teal'>KPI: " + E.esc(job.kpiLabel) + "</span>" +
-        "<span class='tag tag-blue'>PIC: " + E.esc(job.pic) + "</span>" +
-      "</div>" +
-      "<div class='seg-bar lg'>" + segs + "</div>" +
-      "<div class='comp-grid'>" + cards + "</div>";
+    renderDetail();
   };
 
   SIPETAX.mountShell("rubrik");
+  setSection("comp");
   setJob("NET");
 })();
 </script>
